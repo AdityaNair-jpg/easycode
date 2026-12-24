@@ -1,5 +1,6 @@
 /// <reference path="./markdown.d.ts" />
 import awsAmplify from "./aws-amplify.md" with { type: "text" };
+import awsEcs from "./aws-ecs.md" with { type: "text" };
 import awsLambda from "./aws-lambda.md" with { type: "text" };
 import awsStatic from "./aws-static.md" with { type: "text" };
 import vercel from "./vercel.md" with { type: "text" };
@@ -11,6 +12,7 @@ export const SKILLS = {
   "aws-static": { summary: "Static sites on S3 and CloudFront", instructions: awsStatic },
   "aws-amplify": { summary: "Next.js, Nuxt, Astro or SvelteKit on AWS Amplify", instructions: awsAmplify },
   "aws-lambda": { summary: "APIs and servers on Lambda", instructions: awsLambda },
+  "aws-ecs": { summary: "Containers on ECS Fargate, workers and WebSockets", instructions: awsEcs },
 } satisfies Record<string, Skill>;
 
 export type SkillName = keyof typeof SKILLS;

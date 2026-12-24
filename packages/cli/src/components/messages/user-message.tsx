@@ -1,6 +1,7 @@
-import { Mode } from "@easycode/database/enums";
+import type { Mode } from "@easycode/database/enums";
 import { EmptyBorder } from "../border";
 import { useTheme } from "../../providers/theme";
+import { getModeColor } from "../../lib/mode";
 
 type Props = {
   message: string;
@@ -14,7 +15,8 @@ export function UserMessage({ message, mode }: Props) {
     <box width="100%" alignItems="center">
       <box
         border={["left"]}
-        borderColor={mode === Mode.PLAN ? colors.planMode : colors.primary}        width="100%"
+        borderColor={getModeColor(mode, colors)}
+        width="100%"
         customBorderChars={{
           ...EmptyBorder,
           vertical: "┃",

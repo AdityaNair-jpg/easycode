@@ -46,18 +46,19 @@ const VERCEL_STATES: Record<string, MonitorState["state"]> = {
 
 async function checkVercel(target: string, run: Run): Promise<MonitorState> {
   const result = await run(["vercel", "inspect", target, "--json"]);
-  if (!result.ok) return { state: "unknown", detail: tail(result.stderr || result.stdout) };
 
-  type Inspected = { readyState?: string; state?: string; status?: string; url?: string };
+  type Inspected = { readyState?: string; readyStateReason?: string; state?: string; status?: string; url?: string };
   const parsed = parseJson<Inspected & { deployment?: Inspected }>(result.stdout);
   const deployment = parsed?.deployment ?? parsed;
   const status = (deployment?.readyState ?? deployment?.state ?? deployment?.status ?? "").toUpperCase();
   const state = VERCEL_STATES[status];
-  if (!state) return { state: "unknown", detail: tail(result.stdout) };
+  // The exit code says nothing: it is an error for a failed deployment too
+  if (!state) return { state: "unknown", detail: tail(result.ok ? result.stdout : result.stderr || result.stdout) };
   if (state !== "failed") return { state, detail: `${status}${deployment?.url ? ` ${deployment.url}` : ""}` };
 
   const logs = await run(["vercel", "inspect", target, "--logs"]);
-  return { state, detail: `${status}\n${tail(logs.stdout || logs.stderr)}` };
+  const reason = deployment?.readyStateReason ? `: ${deployment.readyStateReason}` : "";
+  return { state, detail: `${status}${reason}\n${tail(logs.stdout || logs.stderr)}` };
 };
 
 const ECS_FAILED = ["STOPPED", "ROLLBACK_SUCCESSFUL", "ROLLBACK_FAILED"];

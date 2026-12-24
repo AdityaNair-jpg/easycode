@@ -5,6 +5,7 @@ import awsLambda from "./aws-lambda.md" with { type: "text" };
 import awsServer from "./aws-server.md" with { type: "text" };
 import awsStatic from "./aws-static.md" with { type: "text" };
 import terraform from "./terraform.md" with { type: "text" };
+import terraformEcs from "./terraform-ecs.md" with { type: "text" };
 import vercel from "./vercel.md" with { type: "text" };
 
 type Skill = { summary: string; instructions: string };
@@ -17,6 +18,7 @@ export const SKILLS = {
   "aws-ecs": { summary: "Containers on ECS Fargate, workers and WebSockets", instructions: awsEcs },
   "aws-server": { summary: "One Lightsail or EC2 server, for apps that keep files on disk", instructions: awsServer },
   "terraform": { summary: "Write and apply Terraform safely, with a template for a static site", instructions: terraform },
+  "terraform-ecs": { summary: "Terraform template for a container service or worker on ECS", instructions: terraformEcs },
 } satisfies Record<string, Skill>;
 
 export type SkillName = keyof typeof SKILLS;

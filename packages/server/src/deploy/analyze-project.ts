@@ -36,6 +36,8 @@ const LOCKFILES: [file: string, manager: string][] = [
 
 const SETUP_FILES: [pattern: RegExp, label: string][] = [
   [/(^|\/)vercel\.(json|toml|ts)$/, "Vercel configuration"],
+  [/(^|\/)(Dockerfile|Containerfile)(\.\w+)?$/, "Dockerfile"],
+  [/(^|\/)(docker-)?compose(\.\w+)?\.ya?ml$/, "Docker Compose"],
 ];
 
 const VARIABLE_USES = [

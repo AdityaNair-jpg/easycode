@@ -8,6 +8,8 @@ import { ConversationScrollAccel } from "../lib/scroll-acceleration";
 type Props = {
   children?: ReactNode;
   onSubmit: (text: string, mode?: Mode) => void;
+  // Shown between the conversation and the input, e.g. a pending approval
+  prompt?: ReactNode;
   inputDisabled?: boolean;
   loading?: boolean;
   interruptible?: boolean;
@@ -16,6 +18,7 @@ type Props = {
 export function SessionShell({
   children,
   onSubmit,
+  prompt,
   inputDisabled = false,
   loading = false,
   interruptible = false,
@@ -41,6 +44,7 @@ export function SessionShell({
       >
         <box gap={1}>{children}</box>
       </scrollbox>
+      {prompt}
       <box flexShrink={0}>
         <InputBar onSubmit={onSubmit} disabled={inputDisabled} />
       </box>

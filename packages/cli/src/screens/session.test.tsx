@@ -93,7 +93,8 @@ async function stream(...events: ChatStreamEvent[]) {
   for (const event of events) {
     reply!.enqueue(new TextEncoder().encode(`data: ${JSON.stringify(event)}\n\n`));
   }
-  await settle();
+  // A new question takes no answer for a moment
+  await settle(events.some(({ type }) => type === "approval-request") ? 650 : undefined);
 };
 
 function approval(approvalId: string, command = "vercel deploy --prod", risk: "change" | "destructive" = "change"): ChatStreamEvent {
@@ -177,6 +178,7 @@ test("asks about several commands one at a time, each starting on no", async () 
   await press("ARROW_RIGHT", "RETURN");
   expect(screen()).toContain("second command");
   expect(screen()).toContain("delete or replace");
+  await settle(650);
   await press("RETURN");
   expect(answers).toEqual([{ approvalId: "a1", approved: true }, { approvalId: "a2", approved: false }]);
 });
@@ -186,6 +188,7 @@ test("typing goes nowhere while a command waits, and works again afterwards", as
   await stream(approval("a1"));
   await type("lost");
   expect(screen()).not.toContain("lost");
+  await settle(650);
   await press("RETURN");
   await type("kept");
   expect(screen()).toContain("kept");

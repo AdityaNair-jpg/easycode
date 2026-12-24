@@ -16,6 +16,7 @@ export type AppKind =
 // for it, so a recommendation can say why.
 export type AppNeeds = {
   websockets?: string;
+  backgroundWork?: string;
 };
 
 export type DetectedApp = {
@@ -157,6 +158,10 @@ const NEED_PACKAGES: Record<keyof AppNeeds, string[]> = {
   websockets: [
     "socket.io", "ws", "uWebSockets.js", "@fastify/websocket", "express-ws", "@nestjs/websockets",
     "websockets", "streamlit", "gradio", "flask-socketio", "channels",
+  ],
+  backgroundWork: [
+    "bullmq", "bull", "bee-queue", "agenda", "node-cron", "cron", "croner", "node-schedule", "pg-boss",
+    "celery", "rq", "dramatiq", "apscheduler", "sidekiq", "discord.js", "telegraf",
   ],
 };
 

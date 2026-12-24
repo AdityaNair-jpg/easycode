@@ -18,6 +18,8 @@ export type ProjectAnalysis = {
   largestFiles: { path: string; bytes: number }[];
   packageManager: string | null;
   apps: (DetectedApp & { recommendations: Recommendation[] })[];
+  // Folders that didn't fit in the list
+  appsLeftOut: number;
   // Names only. Values never leave the machine.
   environmentVariables: string[];
   existingSetup: string[];
@@ -152,7 +154,7 @@ function measure(files: ProjectFiles): Pick<ProjectAnalysis, "size" | "languages
 
 export async function analyzeProject(cwd: string): Promise<ProjectAnalysis> {
   const files = await readProjectFiles(cwd);
-  const [apps, environmentVariables, gitInfo] = await Promise.all([
+  const [{ apps, leftOut }, environmentVariables, gitInfo] = await Promise.all([
     detectApps(cwd, files),
     findEnvironmentVariables(cwd, files),
     readGit(cwd),
@@ -163,6 +165,7 @@ export async function analyzeProject(cwd: string): Promise<ProjectAnalysis> {
     largestFiles: files.largest.filter(({ bytes }) => bytes >= LARGE_FILE_BYTES),
     packageManager: LOCKFILES.find(([file]) => files.paths.includes(file))?.[1] ?? null,
     apps: apps.map((app) => ({ ...app, recommendations: recommendPlatforms(app) })),
+    appsLeftOut: leftOut,
     environmentVariables,
     existingSetup: findExistingSetup(cwd, files),
     git: gitInfo,
@@ -189,6 +192,8 @@ export function formatAnalysis(analysis: ProjectAnalysis): string {
   }
 
   if (analysis.apps.length === 0) lines.push("", "No deployable app was recognised. Look at the files to find out what this is.");
+
+  if (analysis.appsLeftOut > 0) lines.push("", `${analysis.appsLeftOut} more folders with a manifest are not listed here.`);
 
   for (const app of analysis.apps) {
     lines.push("", `App at ${app.path}: ${app.framework} (${app.kind}, ${app.runtime})`);

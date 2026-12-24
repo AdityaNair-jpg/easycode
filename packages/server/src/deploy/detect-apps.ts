@@ -320,7 +320,10 @@ function detectNodeRuntime(manifest: PackageJson, files: ProjectFiles, sources: 
     : "Node.js";
 };
 
-export async function detectApps(cwd: string, files: ProjectFiles): Promise<DetectedApp[]> {
+export async function detectApps(
+  cwd: string,
+  files: ProjectFiles,
+): Promise<{ apps: DetectedApp[]; leftOut: number }> {
   const candidates = files.paths.filter((path) => !NOT_AN_APP.test(directoryOf(path)));
   const read = (path: string) => readFile(join(cwd, path), "utf-8").catch(() => "");
 
@@ -423,5 +426,8 @@ export async function detectApps(cwd: string, files: ProjectFiles): Promise<Dete
     }
   }
 
-  return apps.slice(0, MAX_APPS);
+  // What can be hosted comes first, so a long list only loses the rest
+  const isSecondary = ({ kind }: DetectedApp) => Number(kind === "library" || kind === "unknown");
+  apps.sort((a, b) => isSecondary(a) - isSecondary(b));
+  return { apps: apps.slice(0, MAX_APPS), leftOut: Math.max(0, apps.length - MAX_APPS) };
 };

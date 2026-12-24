@@ -67,6 +67,9 @@ function parseCommand(command: string): Segment[] | null {
     } else if (character === "|") {
       if (command[i + 1] === "&") return null;
       endSegment(true);
+    } else if (character === "~" && inWord && !/[=:]$/.test(word)) {
+      // Only means the home folder at the start of a word, unlike in HEAD~1
+      word += character;
     } else if (/[$`\\*?[\]{}()<>&#!~\r]/.test(character) || character < " ") {
       return null;
     } else {

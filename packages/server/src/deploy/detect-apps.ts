@@ -50,6 +50,7 @@ const APP_SHELLS: Framework[] = [
 const SITE_FRAMEWORKS: Framework[] = [
   { dependency: "next", name: "Next.js", kind: "web-app" },
   { dependency: "nuxt", name: "Nuxt", kind: "web-app" },
+  { dependency: "@sveltejs/kit", name: "SvelteKit", kind: "web-app" },
 ];
 
 const SERVER_FRAMEWORKS: Framework[] = [

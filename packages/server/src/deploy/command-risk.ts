@@ -249,6 +249,7 @@ const DESTRUCTIVE = [
   /\bdocker\b.*\b(rm|rmi|prune|down)\b/,
   /\b(drop|truncate)\s+(table|database|schema)\b/i,
   /\b(migrate|db)\s+reset\b/,
+  /\bgh\b.*\bdelete\b/,
 ];
 
 export function assessCommand(

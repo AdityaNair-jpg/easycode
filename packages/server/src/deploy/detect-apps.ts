@@ -161,6 +161,7 @@ const NEED_PACKAGES: Record<keyof AppNeeds, string[]> = {
 };
 
 const NEED_CODE: Partial<Record<keyof AppNeeds, { pattern: RegExp; evidence: string }>> = {
+  websockets: { pattern: /\bnew WebSocketServer\s*\(|Bun\.serve\s*\([\s\S]{0,2000}?\bwebsocket\s*:|@\w+\.websocket\s*\(/, evidence: "opens a WebSocket server" },
 };
 
 const DATABASE_PACKAGES: Record<string, string[]> = {

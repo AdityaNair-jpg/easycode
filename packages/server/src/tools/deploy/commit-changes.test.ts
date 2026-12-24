@@ -70,4 +70,21 @@ describe("commitChanges", () => {
     expect(status.split("\n").map((line) => line.trim())).toEqual(["M  mine.txt", "M other.txt"]);
   });
 
+  test.concurrent("expands a folder and commits deletions", async () => {
+    const { root, git, write, commit } = await repository();
+    await write("infra/main.tf", "# a");
+    await write("infra/old.tf", "# b");
+    expect(await commit(["infra"])).toMatchObject({ success: true });
+    await rm(join(root, "infra/old.tf"));
+    expect(await commit(["infra"], "Remove old config")).toMatchObject({ success: true });
+    expect(await git("ls-files")).toBe("infra/main.tf");
+  });
+
+  test.concurrent("works in a folder below the repository root", async () => {
+    const { root, git, write, commit } = await repository();
+    await write("apps/web/vercel.json", "{}");
+    expect(await commit(["vercel.json"], "Add config", join(root, "apps/web"))).toMatchObject({ success: true });
+    expect(await git("ls-files")).toBe("apps/web/vercel.json");
+  });
+
 });

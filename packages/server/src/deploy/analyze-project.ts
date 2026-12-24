@@ -168,3 +168,42 @@ export async function analyzeProject(cwd: string): Promise<ProjectAnalysis> {
     git: gitInfo,
   };
 };
+
+function formatBytes(bytes: number): string {
+  return bytes < 1_000_000 ? `${Math.max(1, Math.round(bytes / 1_000))} KB` : `${(bytes / 1_000_000).toFixed(1)} MB`;
+};
+
+// The form the model reads
+export function formatAnalysis(analysis: ProjectAnalysis): string {
+  const { size, git: repository } = analysis;
+  const lines = [
+    `Size: ${size.label} (${size.lines.toLocaleString("en-US")} lines of code, ${size.files.toLocaleString("en-US")} files, ${formatBytes(size.bytes)}${size.truncated ? "; too big to scan in full, so parts may be missing" : ""})`,
+    `Languages: ${analysis.languages.slice(0, 5).map(({ name, lines: count }) => `${name} ${count.toLocaleString("en-US")}`).join(", ") || "none found"}`,
+    `Package manager: ${analysis.packageManager ?? "none found"}`,
+    `Git: ${repository ? `branch ${repository.branch ?? "(detached)"}, remote ${repository.remote ?? "none"}, ${repository.uncommitted} uncommitted changes` : "not a repository"}`,
+    `Existing deployment setup: ${analysis.existingSetup.join("; ") || "none"}`,
+    `Environment variables it reads (names only): ${analysis.environmentVariables.join(", ") || "none found"}`,
+  ];
+  if (analysis.largestFiles.length > 0) {
+    lines.push(`Large files: ${analysis.largestFiles.map(({ path, bytes }) => `${path} ${formatBytes(bytes)}`).join(", ")}`);
+  }
+
+  if (analysis.apps.length === 0) lines.push("", "No deployable app was recognised. Look at the files to find out what this is.");
+
+  for (const app of analysis.apps) {
+    lines.push("", `App at ${app.path}: ${app.framework} (${app.kind}, ${app.runtime})`);
+    if (app.databases.length > 0) lines.push(`  Databases: ${app.databases.join(", ")}`);
+    const needs = Object.values(app.needs);
+    if (needs.length > 0) lines.push(`  Noticed: ${needs.join("; ")}`);
+    if (app.recommendations.length === 0) {
+      lines.push(app.kind === "unknown"
+        ? "  Not clear how this runs. Look at its files before suggesting a platform."
+        : "  Not hosted on its own: other code uses it, or it is published (npm, PyPI, app store, GitHub release).");
+    }
+    for (const { platform, fit, idleCost, why, watchOut } of app.recommendations) {
+      lines.push(`  - ${PLATFORMS[platform].name} [${fit}] ${why.join(". ")}. Cost when idle: ${idleCost}.${watchOut.length > 0 ? ` Watch out: ${watchOut.join(". ")}.` : ""}`);
+    }
+  }
+
+  return lines.join("\n");
+};

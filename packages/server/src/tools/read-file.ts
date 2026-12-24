@@ -1,5 +1,5 @@
 import { resolveProjectPath } from "./project-path";
-import { isSecretFile } from "../deploy/secret-files";
+import { leadsToSecretFile } from "../deploy/secret-files";
 import { readFile } from "fs/promises";
 import { tool } from "ai";
 import { z } from "zod";
@@ -18,7 +18,7 @@ export function createReadFileTool(cwd: string, { hideSecrets = false } = {}) {
       if (!resolved) {
         return { error: "Path is outside the project directory" };
       }
-      if (hideSecrets && isSecretFile(resolved)) {
+      if (hideSecrets && leadsToSecretFile(resolved)) {
         return { error: "This file can hold secrets, so its contents stay on the user's machine. The project analysis lists the variable names." };
       }
 

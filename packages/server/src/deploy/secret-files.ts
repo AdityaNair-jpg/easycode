@@ -1,3 +1,4 @@
+import { realpathSync } from "node:fs";
 import { posix, win32 } from "node:path";
 
 const TEMPLATE_SUFFIX = /\.(example|sample|template|dist)$/i;
@@ -28,6 +29,16 @@ export function isSecretFile(path: string): boolean {
   // `vercel pull` stores the project's environment variables in .vercel
   if (/(^|[\\/])\.vercel[\\/]/.test(path)) return true;
   return SECRET_NAMES.some((pattern) => pattern.test(name) || pattern.test(windowsName(name)));
+};
+
+// Also follows links and Windows' short names, such as ENV~1 for .env
+export function leadsToSecretFile(path: string): boolean {
+  if (isSecretFile(path)) return true;
+  try {
+    return isSecretFile(realpathSync.native(path));
+  } catch {
+    return false;
+  }
 };
 
 // Fine for the agent to work with, but they often carry secrets, so they

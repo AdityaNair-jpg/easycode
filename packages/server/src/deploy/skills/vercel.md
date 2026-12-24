@@ -14,7 +14,7 @@ Checked against Vercel's docs in December 2026, CLI 69. `vercel <command> --help
 | --- | --- |
 | Request time | 300 s on Hobby, 800 s on Pro |
 | Memory | 2 GB on Hobby, 4 GB on Pro |
-| Bundle | 250 MB, 500 MB for Python |
+| Bundle | 250 MB, 500 MB for Python. Up to 5 GB in beta for Node.js, Bun and Python, on by default for new projects |
 | Request body, and responses that aren't streamed | 4.5 MB |
 | Disk | only `/tmp`, 500 MB, lost between instances. SQLite files don't work |
 | WebSockets | supported; they close at the request time limit |

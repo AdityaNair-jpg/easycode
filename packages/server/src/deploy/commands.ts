@@ -2,6 +2,7 @@ import { spawn, type ChildProcess } from "node:child_process";
 import { existsSync } from "node:fs";
 import { resolveShell } from "../lib/shell";
 import { deployEnvironment } from "./environment";
+import { endProcessTree } from "./run-program";
 
 // Deployments can outlast a reply, and killing `terraform apply` halfway
 // leaves a locked state and untracked resources. So a command is never killed
@@ -31,6 +32,7 @@ export type CommandReport = {
 
 const MAX_STORED_OUTPUT = 200_000;
 const MAX_REPORTED_OUTPUT = 16_000;
+const STOP_GRACE_MS = 15_000;
 const LAST_OUTPUT_GRACE_MS = 500;
 
 const commands = new Map<string, TrackedCommand>();
@@ -158,3 +160,19 @@ export function getRunningCommands(sessionId: string): CommandReport[] {
     .map(describe);
 };
 
+// Asks first, so terraform and friends can release their locks, then insists
+export async function stopCommand(sessionId: string, id: string): Promise<CommandReport | null> {
+  const entry = findCommand(sessionId, id);
+  if (!entry) return null;
+
+  if (!entry.finishedAt) {
+    endProcessTree(entry.process, "SIGINT");
+    const stopped = await waitForCommand({ sessionId, id, seconds: STOP_GRACE_MS / 1000 });
+    if (stopped?.status === "running") {
+      endProcessTree(entry.process, "SIGKILL");
+      await waitForCommand({ sessionId, id, seconds: 5 });
+    }
+  }
+
+  return describe(entry);
+};

@@ -184,6 +184,10 @@ const NEED_CODE: Partial<Record<keyof AppNeeds, { pattern: RegExp; evidence: str
 
 const DATABASE_PACKAGES: Record<string, string[]> = {
   PostgreSQL: ["pg", "postgres", "@prisma/adapter-pg", "@neondatabase/serverless", "@vercel/postgres", "psycopg", "psycopg2", "psycopg2-binary", "asyncpg", "lib/pq", "jackc/pgx"],
+  MySQL: ["mysql", "mysql2", "pymysql", "mysqlclient"],
+  MongoDB: ["mongodb", "mongoose", "pymongo", "motor"],
+  Redis: ["redis", "ioredis", "@upstash/redis", "bullmq", "bull"],
+  SQLite: ["better-sqlite3", "sqlite3"],
 };
 
 const NOT_AN_APP = /(^|\/)(tests?|__tests__|fixtures?|examples?|templates?|e2e|mocks?|__mocks__)(\/|$)/i;

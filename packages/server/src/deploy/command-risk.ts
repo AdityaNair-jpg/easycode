@@ -246,6 +246,7 @@ const DESTRUCTIVE = [
   /\bvercel\b.*\b(remove|rm|disconnect)\b/,
   /\bgit\b.*(\bpush\b.*\s-\w*[fd]\b|\breset\b|\bclean\b|\brebase\b|\bbranch\b.*\s-D\b)/,
   /\b(rm|rmdir|shred|truncate|dd|mkfs)\s/,
+  /\bdocker\b.*\b(rm|rmi|prune|down)\b/,
 ];
 
 export function assessCommand(

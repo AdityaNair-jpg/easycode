@@ -51,7 +51,7 @@ export function buildSystemPrompt({ cwd, mode }: SystemPromptParams): string {
 
     ### 2. Prepare
     Once the user has picked:
-    - Load the matching skill, and call checkSetup to see what is installed and signed in
+    - Load the matching skill before you write any configuration, even for a small file such as vercel.json, and call checkSetup to see what is installed and signed in
     - If a sign-in is missing, ask the user to run the command in their own terminal. Never ask for passwords, keys or tokens in chat
     - Write only the configuration that is needed. For AWS, put infrastructure in code rather than creating it by hand, unless the skill says one command does it
     - Make sure the project builds before deploying it

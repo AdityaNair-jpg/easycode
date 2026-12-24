@@ -6,7 +6,8 @@ import { deployEnvironment } from "../../deploy/environment";
 import { findSecretInContent, isUncommittableFile } from "../../deploy/secret-files";
 import { resolveProjectPath } from "../project-path";
 
-const GIT_TIMEOUT_MS = 120_000;
+// A pre-commit hook can run a whole test suite
+const GIT_TIMEOUT_MS = 10 * 60_000;
 
 // .invalid can never be registered, so by default the trailer can't credit a
 // stranger's account. Set EASYCODE_COAUTHOR_EMAIL to the address of a GitHub

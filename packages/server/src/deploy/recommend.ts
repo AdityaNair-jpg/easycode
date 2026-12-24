@@ -39,7 +39,8 @@ const WORKABLE = 40;
 
 const AMPLIFY_FRAMEWORKS = ["Next.js", "Nuxt", "Astro", "SvelteKit"];
 const VERCEL_STABLE_RUNTIMES = ["Node.js", "Python", "none"];
-const VERCEL_BETA_RUNTIMES = ["Bun", "Go", "Rust", "Ruby"];
+// Its Ruby and Rust runtimes only take single handlers, not a whole server
+const VERCEL_BETA_RUNTIMES = ["Bun", "Go"];
 
 function answersRequests(kind: AppKind): boolean {
   return kind === "web-app" || kind === "server";

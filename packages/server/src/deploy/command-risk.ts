@@ -206,7 +206,8 @@ const RULES: Record<string, Rule> = {
   docker: {
     allowed: ["version", "info", "ps", "images", "image ls", "build", "buildx build", "compose ps", "compose build"],
     // --push and --output can publish, --secret and --ssh hand credentials over
-    forbidden: /^(--push|--output|-o|--secret|--ssh|--allow|--builder|--cache-to|--build-context)(=|$)|:\/\/|^git@/,
+    // `-otype=registry` is --output too, and github.com/x/y is someone's code
+    forbidden: /^(--push|--output|--secret|--ssh|--allow|--builder|--cache-to|--build-context|--iidfile|--metadata-file)(=|$)|^-q?o|:\/\/|^git@|^github\.com\//,
   },
   gh: {
     allowed: [

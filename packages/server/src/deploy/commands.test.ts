@@ -37,5 +37,14 @@ describe("commands", () => {
     expect((await waitForCommand({ sessionId: "a", id, seconds: 20 }))?.output).toContain("survived");
   }, 30_000);
 
+  test("stop together with what they started", async () => {
+    const id = start("sleep 60 & sleep 60; echo never");
+    await waitForCommand({ sessionId: "a", id, seconds: 1 });
+    const report = await stopCommand("a", id);
+    expect(report?.status).toBe("finished");
+    expect(report?.output).not.toContain("never");
+    expect(report!.seconds).toBeLessThan(25);
+  }, 40_000);
+
 });
 

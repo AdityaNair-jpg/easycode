@@ -25,6 +25,7 @@ export const THEMES: Theme[] = [
     colors: {
       primary: "#56D6C2",
       planMode: "#CF8EF4",
+      deployMode: "#F5A97F",
       selection: "#89B4FA",
       thinking: "#CF8EF4",
       success: "#82E0AA",

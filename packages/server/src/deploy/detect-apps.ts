@@ -72,6 +72,8 @@ const SERVER_FRAMEWORKS: Framework[] = [
   { dependency: "koa", name: "Koa", kind: "server" },
   { dependency: "@hapi/hapi", name: "hapi", kind: "server" },
   { dependency: "@apollo/server", name: "Apollo Server", kind: "server" },
+  { dependency: "discord.js", name: "discord.js bot", kind: "worker" },
+  { dependency: "telegraf", name: "Telegraf bot", kind: "worker" },
   { dependency: "@slack/bolt", name: "Slack Bolt app", kind: "server" },
 ];
 

@@ -138,6 +138,11 @@ const OTHER_RUNTIMES: OtherRuntime[] = [
     runtime: "PHP",
     frameworks: [{ pattern: /"laravel\/framework"/, name: "Laravel", kind: "server" }],
   },
+  {
+    manifest: /(^|\/)(pom\.xml|build\.gradle(\.kts)?)$/,
+    runtime: "Java",
+    frameworks: [{ pattern: /spring-boot/, name: "Spring Boot", kind: "server" }],
+  },
 ];
 
 // Code that starts a server without a framework

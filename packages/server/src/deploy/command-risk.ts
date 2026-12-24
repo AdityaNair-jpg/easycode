@@ -149,6 +149,8 @@ const RULES: Record<string, Rule> = {
   cd: {},
   node: { check: (args) => args.length === 1 && /^(--version|-v)$/.test(args[0]!) },
   python: { check: (args) => args.length === 1 && /^(--version|-V)$/.test(args[0]!) },
+  go: { allowed: ["version", "build", "test", "vet"], forbidden: /^-(exec|toolexec)(=|$)/ },
+  cargo: { allowed: ["build", "test", "check", "clippy"], forbidden: /^--config(=|$)/ },
 };
 
 // Filters that can only be given the output of the command before them

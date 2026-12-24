@@ -97,6 +97,7 @@ const AWS_READS: Record<string, RegExp> = {
   "s3api": /^(list-buckets|get-bucket-(location|policy|versioning|encryption)|get-public-access-block|head-bucket)$/,
   "rds": /^(describe-db-(instances|clusters|subnet-groups|engine-versions)|wait)$/,
   "ec2": /^describe-(vpcs|subnets|security-groups|availability-zones|nat-gateways|addresses|regions|internet-gateways|route-tables)$/,
+  "logs": /^(tail|describe-log-(groups|streams)|filter-log-events|get-log-events)$/,
 };
 
 const RULES: Record<string, Rule> = {

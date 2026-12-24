@@ -125,6 +125,11 @@ const RULES: Record<string, Rule> = {
     forbidden: /^--(endpoint-url|cli-input-json|cli-input-yaml|debug|no-verify-ssl|ca-bundle|cli-auto-prompt|generate-cli-skeleton)(=|$)|^(file|fileb):\/\//,
     check: ([service = "", operation = ""]) => AWS_READS[service]?.test(operation) ?? false,
   },
+  docker: {
+    allowed: ["version", "info", "ps", "images", "image ls", "build", "buildx build", "compose ps", "compose build"],
+    // --push and --output can publish, --secret and --ssh hand credentials over
+    forbidden: /^(--push|--output|-o|--secret|--ssh|--allow|--builder|--cache-to|--build-context)(=|$)|:\/\/|^git@/,
+  },
 };
 
 // Filters that can only be given the output of the command before them

@@ -1,0 +1,140 @@
+import { useEffect, useRef, useState } from "react";
+import { TextAttributes, type ScrollBoxRenderable } from "@opentui/core";
+import { useKeyboard, useTerminalDimensions } from "@opentui/react";
+import type { ApprovalRequest } from "@easycode/shared";
+import { EmptyBorder } from "./border";
+import { Clickable } from "./clickable";
+import { useTheme } from "../providers/theme";
+import { useKeyboardLayer } from "../providers/keyboard-layer";
+
+const LAYER = "approval";
+const MAX_COMMAND_ROWS = 10;
+// What the rest of the screen needs around the command: columns for borders,
+// padding and the scrollbar, and rows for the question, the input and the hints
+const OTHER_COLUMNS = 10;
+const OTHER_ROWS = 18;
+
+// Shows control characters instead of letting them act on the terminal, so
+// the command on screen is exactly the command that would run
+function makeVisible(text: string): string {
+  return text.replace(
+    /[\u0000-\u0009\u000b-\u001f\u007f-\u009f\u200b-\u200f\u2028-\u202e\u2066-\u2069\ufeff]/g,
+    (character) => `\\u${character.charCodeAt(0).toString(16).padStart(4, "0")}`,
+  );
+};
+
+function countRows(text: string, width: number): number {
+  return text
+    .split("\n")
+    .reduce((rows, line) => rows + Math.max(1, Math.ceil(Bun.stringWidth(line) / width)), 0);
+};
+
+type Props = {
+  request: ApprovalRequest;
+  // How many more requests are waiting behind this one
+  waiting: number;
+  onAnswer: (approved: boolean) => void;
+};
+
+export function ApprovalPrompt({ request, waiting, onAnswer }: Props) {
+  const { colors } = useTheme();
+  const { push, pop, isTopLayer } = useKeyboardLayer();
+  // Starts on "Don't run", so an Enter meant for the text box approves nothing
+  const [runSelected, setRunSelected] = useState(false);
+  const commandRef = useRef<ScrollBoxRenderable>(null);
+  const { width, height } = useTerminalDimensions();
+
+  const isDestructive = request.risk === "destructive";
+  const accent = isDestructive ? colors.error : colors.deployMode;
+
+  const command = makeVisible(request.command);
+  const commandColumns = Math.max(1, width - OTHER_COLUMNS);
+  const commandRows = countRows(command, commandColumns);
+  const visibleRows = Math.min(commandRows, MAX_COMMAND_ROWS, Math.max(2, height - OTHER_ROWS));
+
+  // Take the keyboard once no dialog or menu is using it
+  const canTakeKeyboard = isTopLayer("base");
+  useEffect(() => {
+    if (canTakeKeyboard) push(LAYER, () => { onAnswer(false); return true; });
+  }, [canTakeKeyboard, push, onAnswer]);
+  useEffect(() => () => pop(LAYER), [pop]);
+
+  useKeyboard((key) => {
+    if (!isTopLayer(LAYER)) return;
+
+    if (key.name === "escape") {
+      key.preventDefault();
+      onAnswer(false);
+    } else if (["left", "right", "tab"].includes(key.name)) {
+      key.preventDefault();
+      setRunSelected((current) => !current);
+    } else if (key.name === "up" || key.name === "down") {
+      key.preventDefault();
+      commandRef.current?.scrollBy(key.name === "up" ? -1 : 1);
+    } else if (key.name === "return" || key.name === "enter") {
+      key.preventDefault();
+      onAnswer(runSelected);
+    }
+  });
+
+  const choices = [
+    { label: "Don't run", approved: false },
+    { label: "Run it", approved: true },
+  ];
+
+  return (
+    <box
+      border={["left"]}
+      borderColor={accent}
+      customBorderChars={{ ...EmptyBorder, vertical: "┃", bottomLeft: "╹" }}
+      width="100%"
+      flexShrink={0}
+    >
+      <box
+        paddingX={2}
+        paddingY={1}
+        gap={1}
+        backgroundColor={colors.surface}
+        width="100%"
+        flexDirection="column"
+      >
+        <box flexDirection="row" justifyContent="space-between" width="100%">
+          <text fg={accent} attributes={TextAttributes.BOLD}>
+            {isDestructive ? "Run this? It can delete or replace things" : "Run this command?"}
+          </text>
+          {waiting > 0 ? <text attributes={TextAttributes.DIM}>{waiting} more waiting</text> : null}
+        </box>
+        <scrollbox ref={commandRef} height={visibleRows} width="100%">
+          <text width={commandColumns} wrapMode="char">{command}</text>
+        </scrollbox>
+        {request.reason ? (
+          <text attributes={TextAttributes.DIM} wrapMode="word">{makeVisible(request.reason)}</text>
+        ) : null}
+        <box flexDirection="row" gap={2}>
+          <box flexDirection="row" gap={2} flexShrink={0}>
+            {choices.map(({ label, approved }) => {
+              const isSelected = runSelected === approved;
+              return (
+                <Clickable key={label} onClick={() => onAnswer(approved)}>
+                  {(hovered) => (
+                    <text
+                      selectable={false}
+                      fg={isSelected ? "black" : "white"}
+                      bg={isSelected ? colors.selection : undefined}
+                      attributes={hovered ? TextAttributes.UNDERLINE : 0}
+                    >
+                      {` ${label} `}
+                    </text>
+                  )}
+                </Clickable>
+              );
+            })}
+          </box>
+          <text height={1} wrapMode="none" attributes={TextAttributes.DIM}>
+            {commandRows > visibleRows ? "↑/↓ read all · " : ""}←/→ choose · enter confirm
+          </text>
+        </box>
+      </box>
+    </box>
+  );
+};

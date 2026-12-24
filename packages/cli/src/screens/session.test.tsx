@@ -148,3 +148,22 @@ test("runs it after choosing to", async () => {
   expect(answers).toEqual([{ approvalId: "a1", approved: true }]);
 });
 
+test("Escape says no and keeps the reply going", async () => {
+  await startReply();
+  await stream(approval("a1"));
+  await press("ESCAPE");
+  expect(answers).toEqual([{ approvalId: "a1", approved: false }]);
+
+  await stream({ type: "text-delta", text: "Then I'll wait." });
+  expect(screen()).toContain("Then I'll wait.");
+});
+
+test("Ctrl+C says no instead of closing easyCode", async () => {
+  await startReply();
+  await stream(approval("a1"));
+  app.mockInput.pressCtrlC();
+  await settle();
+  expect(answers).toEqual([{ approvalId: "a1", approved: false }]);
+  expect(app.renderer.isDestroyed).toBe(false);
+});
+

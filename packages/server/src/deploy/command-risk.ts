@@ -183,6 +183,9 @@ function showsNoSecretFile(args: string[]): boolean {
 
 const SCRIPT_NAMES = /^(build|test|lint|typecheck|type-check|check|format|format:check|test:\w+|build:\w+|lint:\w+)$/;
 
+// What a package manager runs by itself around an install
+const INSTALL_SCRIPTS = ["preinstall", "install", "postinstall", "prepublish", "preprepare", "prepare", "postprepare"];
+
 const RULES: Record<string, Rule> = {
   vercel: {
     globals: { "--cwd": true, "--scope": true, "-S": true, "--team": true, "-T": true, "--no-color": false, "--non-interactive": false },
@@ -306,6 +309,7 @@ function isSafePackageManager(args: string[], deployingScripts: ReadonlySet<stri
 
   const [first = "", second = ""] = args;
   if (["install", "ci", "i"].includes(first)) {
+    if (!args.includes("--ignore-scripts") && INSTALL_SCRIPTS.some((name) => deployingScripts.has(name))) return false;
     // Only what the project already lists. A named package would add one.
     return args.slice(1).every((arg) => /^--(frozen-lockfile|immutable|production|omit=dev|prod|no-audit|no-fund|ignore-scripts)$/.test(arg));
   }

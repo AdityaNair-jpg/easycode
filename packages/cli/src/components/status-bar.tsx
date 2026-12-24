@@ -3,7 +3,7 @@ import { TextAttributes } from "@opentui/core";
 import { useTheme } from "../providers/theme";
 import { usePromptConfig } from "../providers/prompt-config";
 import { useDialog } from "../providers/dialog";
-import { Mode } from "@easycode/database/enums";
+import { getModeColor, getModeLabel } from "../lib/mode";
 import { Clickable } from "./clickable";
 import { openCwdDialog, openModelsDialog } from "./dialogs";
 
@@ -29,9 +29,9 @@ export function StatusBar({ disabled = false }: Props) {
           <text
             selectable={false}
             attributes={hoverAttributes(hovered)}
-            fg={mode === Mode.PLAN ? colors.planMode : colors.primary}
+            fg={getModeColor(mode, colors)}
           >
-            {mode === Mode.PLAN ? "Plan" : "Build"}
+            {getModeLabel(mode)}
           </text>
         )}
       </Clickable>

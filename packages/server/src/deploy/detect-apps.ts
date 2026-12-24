@@ -1,0 +1,282 @@
+import { readFile } from "node:fs/promises";
+import { join } from "node:path";
+import type { ProjectFiles, SourceFile } from "./project-files";
+
+export type AppKind =
+  | "static-site"
+  | "web-app" // renders pages on the server
+  | "server" // an API or any other process that answers requests
+  | "worker" // runs all the time without answering requests
+  | "command-line"
+  | "desktop-or-mobile"
+  | "library"
+  | "unknown";
+
+// Things about an app that rule platforms in or out. Each holds the evidence
+// for it, so a recommendation can say why.
+export type AppNeeds = {
+  websockets?: string;
+};
+
+export type DetectedApp = {
+  // Relative to the project folder; "." is the project folder itself
+  path: string;
+  kind: AppKind;
+  framework: string;
+  runtime: string;
+  hasDockerfile: boolean;
+  databases: string[];
+  needs: AppNeeds;
+};
+
+export type PackageJson = {
+  name?: string;
+  private?: boolean;
+  bin?: unknown;
+  main?: string;
+  exports?: unknown;
+  scripts?: Record<string, string>;
+  workspaces?: unknown;
+  dependencies?: Record<string, string>;
+  devDependencies?: Record<string, string>;
+};
+
+type Framework = { dependency: string; name: string; kind: AppKind };
+
+// First match wins, so the more specific come first
+const APP_SHELLS: Framework[] = [
+];
+
+const SITE_FRAMEWORKS: Framework[] = [
+];
+
+const SERVER_FRAMEWORKS: Framework[] = [
+];
+
+const CLIENT_FRAMEWORKS: Framework[] = [
+];
+
+type OtherRuntime = {
+  manifest: RegExp;
+  runtime: string;
+  frameworks: { pattern: RegExp; name: string; kind: AppKind }[];
+};
+
+const OTHER_RUNTIMES: OtherRuntime[] = [
+];
+
+// Code that starts a server without a framework
+const LISTENS = /\b(Bun\.serve\s*\(|createServer\s*\(|Deno\.serve\s*\(|http\.ListenAndServe\b)|export\s+default\s*\{[^}]*\bfetch\b/;
+
+const NEED_PACKAGES: Record<keyof AppNeeds, string[]> = {
+  websockets: [
+    "socket.io", "ws", "uWebSockets.js", "@fastify/websocket", "express-ws", "@nestjs/websockets",
+    "websockets", "streamlit", "gradio", "flask-socketio", "channels",
+  ],
+};
+
+const NEED_CODE: Partial<Record<keyof AppNeeds, { pattern: RegExp; evidence: string }>> = {
+};
+
+const DATABASE_PACKAGES: Record<string, string[]> = {
+  PostgreSQL: ["pg", "postgres", "@prisma/adapter-pg", "@neondatabase/serverless", "@vercel/postgres", "psycopg", "psycopg2", "psycopg2-binary", "asyncpg", "lib/pq", "jackc/pgx"],
+};
+
+const NOT_AN_APP = /(^|\/)(tests?|__tests__|fixtures?|examples?|templates?|e2e|mocks?|__mocks__)(\/|$)/i;
+const MAX_APPS = 20;
+
+function directoryOf(path: string): string {
+  const slash = path.lastIndexOf("/");
+  return slash === -1 ? "." : path.slice(0, slash);
+};
+
+function isInside(path: string, directory: string): boolean {
+  return directory === "." || path === directory || path.startsWith(`${directory}/`);
+};
+
+function isTestFile(path: string): boolean {
+  return NOT_AN_APP.test(path) || /\.(test|spec|stories)\.\w+$/.test(path);
+};
+
+// Matches a package in any manifest format: "ws": "^8", ws==1.0, gem "ws"
+function mentionsPackage(manifest: string, name: string): boolean {
+  const escaped = name.replace(/[.*+?^${}()|[\]\\/]/g, "\\$&");
+  return new RegExp(`(^|["'\\s/])${escaped}(["'\\s=<>~!\\[;,@]|$)`, "im").test(manifest);
+};
+
+function findNeeds(hasPackage: (name: string) => boolean, sources: SourceFile[]): AppNeeds {
+  const needs: AppNeeds = {};
+  for (const need of Object.keys(NEED_PACKAGES) as (keyof AppNeeds)[]) {
+    const found = NEED_PACKAGES[need].find(hasPackage);
+    if (found) {
+      needs[need] = `uses ${found}`;
+      continue;
+    }
+    const code = NEED_CODE[need];
+    const source = code && sources.find(({ content }) => code.pattern.test(content));
+    if (source) needs[need] = `${code.evidence} (${source.path})`;
+  }
+  return needs;
+};
+
+function findDatabases(hasPackage: (name: string) => boolean, sources: SourceFile[]): string[] {
+  const databases = new Set<string>();
+  for (const [database, packages] of Object.entries(DATABASE_PACKAGES)) {
+    if (packages.some(hasPackage)) databases.add(database);
+  }
+  return [...databases].sort();
+};
+
+function classifyNodeApp(
+  manifest: PackageJson,
+  sources: SourceFile[],
+  files: string[],
+): { kind: AppKind; framework: string } {
+  const dependencies = { ...manifest.devDependencies, ...manifest.dependencies };
+  const find = (frameworks: Framework[], from: Record<string, string> = dependencies) =>
+    frameworks.find(({ dependency }) => dependency in from);
+  const config = (name: RegExp) => sources.find(({ path }) => name.test(path))?.content ?? "";
+
+  const shell = find(APP_SHELLS);
+  if (shell) return { kind: shell.kind, framework: shell.name };
+
+  const site = find(SITE_FRAMEWORKS);
+  if (site) {
+    let kind = site.kind;
+    return { kind, framework: site.name };
+  }
+
+  // Before servers: a command-line tool often depends on a server framework
+  // for its client half
+  if (manifest.bin) return { kind: "command-line", framework: "Command-line tool" };
+
+  const server = find(SERVER_FRAMEWORKS, manifest.dependencies ?? {});
+  if (server) return { kind: server.kind, framework: server.name };
+  if (sources.some(({ path, content }) => !isTestFile(path) && LISTENS.test(content))) {
+    return { kind: "server", framework: "Plain HTTP server" };
+  }
+
+  const client = find(CLIENT_FRAMEWORKS);
+  if (client) return { kind: client.kind, framework: client.name };
+  if ("vite" in dependencies && files.some((path) => /(^|\/)index\.html$/.test(path))) {
+    return { kind: "static-site", framework: "Vite" };
+  }
+
+  if (manifest.main || manifest.exports) return { kind: "library", framework: "Library" };
+  return { kind: "unknown", framework: "Node.js project" };
+};
+
+function detectNodeRuntime(manifest: PackageJson, files: ProjectFiles, sources: SourceFile[]): string {
+  const usesBun =
+    files.paths.some((path) => path === "bun.lock" || path === "bun.lockb") ||
+    sources.some(({ content }) => /\bBun\.\w+\(|from\s+["']bun(:\w+)?["']/.test(content));
+  return usesBun || Object.values(manifest.scripts ?? {}).some((script) => /^bun\s/.test(script))
+    ? "Bun"
+    : "Node.js";
+};
+
+export async function detectApps(cwd: string, files: ProjectFiles): Promise<DetectedApp[]> {
+  const candidates = files.paths.filter((path) => !NOT_AN_APP.test(directoryOf(path)));
+  const read = (path: string) => readFile(join(cwd, path), "utf-8").catch(() => "");
+
+  const manifests = candidates.filter(
+    (path) =>
+      /(^|\/)package\.json$/.test(path) || OTHER_RUNTIMES.some(({ manifest }) => manifest.test(path)),
+  );
+  const directories = [...new Set(manifests.map(directoryOf))];
+
+  // Files belong to the nearest app folder above them
+  const filesOf = (directory: string) => {
+    const nested = directories.filter((other) => other !== directory && isInside(other, directory));
+    return (path: string) =>
+      isInside(path, directory) && !nested.some((other) => isInside(path, other));
+  };
+  const hasDockerfile = (directory: string) =>
+    files.paths.some((path) => directoryOf(path) === directory && /(^|\/)(Dockerfile|Containerfile)(\.\w+)?$/.test(path));
+
+  const apps: DetectedApp[] = [];
+
+  for (const directory of directories) {
+    const belongs = filesOf(directory);
+    const sources = files.sources.filter(({ path }) => belongs(path) && !isTestFile(path));
+    const ownFiles = files.paths.filter(belongs);
+    const ownManifests = manifests.filter((path) => directoryOf(path) === directory);
+
+    const packagePath = ownManifests.find((path) => /(^|\/)package\.json$/.test(path));
+    if (packagePath) {
+      let manifest: PackageJson;
+      try {
+        manifest = JSON.parse(await read(packagePath)) as PackageJson;
+      } catch {
+        continue;
+      }
+
+      const classified = classifyNodeApp(manifest, sources, ownFiles);
+      const isWorkspaceRoot =
+        Boolean(manifest.workspaces) || ownFiles.some((path) => /(^|\/)pnpm-workspace\.yaml$/.test(path));
+      const isOnlyTooling = classified.kind === "unknown" || classified.kind === "library";
+      const hasOtherRuntime = ownManifests.length > 1;
+
+      if (!(isOnlyTooling && (isWorkspaceRoot || hasOtherRuntime))) {
+        const hasPackage = (name: string) => name in (manifest.dependencies ?? {});
+        apps.push({
+          path: directory,
+          ...classified,
+          runtime: detectNodeRuntime(manifest, files, sources),
+          hasDockerfile: hasDockerfile(directory),
+          databases: findDatabases(hasPackage, sources),
+          needs: findNeeds(hasPackage, sources),
+        });
+      }
+    }
+
+    for (const { manifest: pattern, runtime, frameworks } of OTHER_RUNTIMES) {
+      const own = ownManifests.filter((path) => pattern.test(path));
+      if (own.length === 0) continue;
+
+      const content = (await Promise.all(own.map(read))).join("\n");
+      // Dependencies in pyproject.toml sit inside a list: dependencies = ["django>=5"]
+      const perLine = content.replace(/[\[,]\s*(?=["'])/g, "\n");
+      const framework = frameworks.find((candidate) => candidate.pattern.test(perLine));
+      const listens = sources.some(({ content: code }) => LISTENS.test(code));
+      const hasPackage = (name: string) => mentionsPackage(content, name);
+
+      apps.push({
+        path: directory,
+        kind: framework?.kind ?? (listens ? "server" : "unknown"),
+        framework: framework?.name ?? `${runtime} project`,
+        runtime,
+        hasDockerfile: hasDockerfile(directory),
+        databases: findDatabases(hasPackage, sources),
+        needs: findNeeds(hasPackage, sources),
+      });
+    }
+  }
+
+  if (apps.length === 0) {
+    const page = candidates.find((path) => /^((public|site|docs|www)\/)?index\.html$/.test(path));
+    if (page) {
+      apps.push({
+        path: directoryOf(page),
+        kind: "static-site",
+        framework: "Plain HTML",
+        runtime: "none",
+        hasDockerfile: hasDockerfile("."),
+        databases: [],
+        needs: {},
+      });
+    } else if (hasDockerfile(".")) {
+      apps.push({
+        path: ".",
+        kind: "server",
+        framework: "Docker container",
+        runtime: "Docker",
+        hasDockerfile: true,
+        databases: [],
+        needs: findNeeds(() => false, files.sources),
+      });
+    }
+  }
+
+  return apps.slice(0, MAX_APPS);
+};

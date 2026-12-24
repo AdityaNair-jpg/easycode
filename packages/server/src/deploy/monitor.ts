@@ -92,7 +92,7 @@ async function checkEcs(target: string, run: Run): Promise<MonitorState> {
   return { state: ECS_FAILED.includes(latest.status) ? "failed" : "in_progress", detail };
 };
 
-const STACK_SUCCEEDED = ["CREATE_COMPLETE", "UPDATE_COMPLETE", "IMPORT_COMPLETE", "DELETE_COMPLETE"];
+const STACK_SUCCEEDED = ["CREATE_COMPLETE", "UPDATE_COMPLETE", "IMPORT_COMPLETE"];
 
 async function checkCloudFormation(target: string, run: Run): Promise<MonitorState> {
   const result = await run([
@@ -104,6 +104,7 @@ async function checkCloudFormation(target: string, run: Run): Promise<MonitorSta
   const [status, reason] = parseJson<[string, string | null]>(result.stdout) ?? ["", null];
   const detail = `${status}${reason ? `: ${reason}` : ""}`;
   if (STACK_SUCCEEDED.includes(status)) return { state: "succeeded", detail };
+  if (status === "DELETE_COMPLETE") return { state: "unknown", detail: `${detail}\nThis stack no longer exists` };
   if (status.endsWith("_IN_PROGRESS")) return { state: "in_progress", detail };
 
   const events = await run([

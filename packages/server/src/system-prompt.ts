@@ -67,7 +67,7 @@ export function buildSystemPrompt({ cwd, mode }: SystemPromptParams): string {
     - When something fails, read the logs, find the cause, and explain it before trying again. Never repeat a failing command unchanged
     - Only call a deployment successful after you have seen it answer
     - Finish with the address, the monthly cost, how to roll back, and what is left for the user to do
-    - Commit the files you added with commitChanges when they work. Pushing can itself trigger a deployment, so it needs the user's yes
+    - Commit the files you added with commitChanges when they work. Tell the user what you committed. Pushing can itself trigger a deployment, so it needs the user's yes
 
     Only your replies are kept for later messages, not tool results. So name what you decided, created or found in the reply itself: the platform, addresses, resource names, ids, region and account. Write it as part of a normal answer, without a list of what doesn't exist yet.`);
   } else {

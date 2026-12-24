@@ -36,14 +36,17 @@ type Props = {
   request: ApprovalRequest;
   // How many more requests are waiting behind this one
   waiting: number;
-  onAnswer: (approved: boolean) => void;
+  // Resolves to whether the answer reached the server
+  onAnswer: (approved: boolean) => Promise<boolean>;
+  // Ends the whole reply, for when an answer doesn't get through
+  onCancel: () => void;
 };
 
-export function ApprovalPrompt({ request, waiting, onAnswer }: Props) {
+export function ApprovalPrompt({ request, waiting, onAnswer, onCancel }: Props) {
   const { colors } = useTheme();
   const { push, pop, isTopLayer } = useKeyboardLayer();
   // Starts on "Don't run", so an Enter meant for the text box approves nothing
-  const [choice, setChoice] = useState({ runSelected: false, ready: false });
+  const [choice, setChoice] = useState({ runSelected: false, ready: false, sending: false });
   // Keys can arrive faster than the screen is drawn, so the handlers read this
   // and the state only draws it
   const choiceRef = useRef(choice);
@@ -70,13 +73,25 @@ export function ApprovalPrompt({ request, waiting, onAnswer }: Props) {
   const commandRows = countRows(command, commandColumns);
   const visibleRows = Math.min(commandRows, MAX_COMMAND_ROWS, Math.max(2, height - OTHER_ROWS));
 
+  const answer = async (approved: boolean) => {
+    if (choiceRef.current.sending) return;
+    update({ sending: true });
+    if (!(await onAnswer(approved))) update({ sending: false });
+  };
+  const refuse = () => {
+    if (choiceRef.current.sending) onCancel();
+    else void answer(false);
+  };
+  const refuseRef = useRef(refuse);
+  refuseRef.current = refuse;
+
   // Take the keyboard once no dialog or menu is using it
   const canTakeKeyboard = isTopLayer("base");
   useEffect(() => {
     if (!canTakeKeyboard) return;
-    push(LAYER, () => { onAnswer(false); return true; });
+    push(LAYER, () => { refuseRef.current(); return true; });
     waitForQuiet();
-  }, [canTakeKeyboard, push, onAnswer, waitForQuiet]);
+  }, [canTakeKeyboard, push, waitForQuiet]);
   useEffect(() => () => pop(LAYER), [pop]);
 
   useKeyboard((key) => {
@@ -84,7 +99,7 @@ export function ApprovalPrompt({ request, waiting, onAnswer }: Props) {
 
     if (key.name === "escape") {
       key.preventDefault();
-      onAnswer(false);
+      refuse();
     } else if (!choiceRef.current.ready && key.name !== "up" && key.name !== "down") {
       key.preventDefault();
       waitForQuiet();
@@ -96,10 +111,11 @@ export function ApprovalPrompt({ request, waiting, onAnswer }: Props) {
       commandRef.current?.scrollBy(key.name === "up" ? -1 : 1);
     } else if (key.name === "return" || key.name === "enter") {
       key.preventDefault();
-      onAnswer(choiceRef.current.runSelected);
+      void answer(choiceRef.current.runSelected);
     }
   });
 
+  const canAnswer = choice.ready && !choice.sending;
   const choices = [
     { label: "Don't run", approved: false },
     { label: "Run it", approved: true },
@@ -138,13 +154,13 @@ export function ApprovalPrompt({ request, waiting, onAnswer }: Props) {
             {choices.map(({ label, approved }) => {
               const isSelected = choice.runSelected === approved;
               return (
-                <Clickable key={label} disabled={!choice.ready} onClick={() => onAnswer(approved)}>
+                <Clickable key={label} disabled={!canAnswer} onClick={() => void answer(approved)}>
                   {(hovered) => (
                     <text
                       selectable={false}
                       fg={isSelected ? "black" : "white"}
                       bg={isSelected ? colors.selection : undefined}
-                      attributes={hovered ? TextAttributes.UNDERLINE : choice.ready ? 0 : TextAttributes.DIM}
+                      attributes={hovered ? TextAttributes.UNDERLINE : canAnswer ? 0 : TextAttributes.DIM}
                     >
                       {` ${label} `}
                     </text>
@@ -154,7 +170,9 @@ export function ApprovalPrompt({ request, waiting, onAnswer }: Props) {
             })}
           </box>
           <text height={1} wrapMode="none" attributes={TextAttributes.DIM}>
-            {commandRows > visibleRows ? "↑/↓ read all · " : ""}←/→ choose · enter confirm
+            {choice.sending
+              ? "sending your answer · esc stops the reply"
+              : `${commandRows > visibleRows ? "↑/↓ read all · " : ""}←/→ choose · enter confirm`}
           </text>
         </box>
       </box>

@@ -137,11 +137,13 @@ function SessionChat({ session }: { session: SessionData }) {
   const handleAnswer = async (approvalId: string, approved: boolean) => {
     try {
       await answerApproval(approvalId, approved);
+      return true;
     } catch (error) {
       toast.show({
         variant: "error",
         message: error instanceof Error ? error.message : "Failed to send your answer",
       });
+      return false;
     }
   };
 
@@ -153,7 +155,8 @@ function SessionChat({ session }: { session: SessionData }) {
           key={approval.approvalId}
           request={approval}
           waiting={approvals.length - 1}
-          onAnswer={(approved) => void handleAnswer(approval.approvalId, approved)}
+          onAnswer={(approved) => handleAnswer(approval.approvalId, approved)}
+          onCancel={interrupt}
         />
       )}
       loading={streaming.status === "streaming"}

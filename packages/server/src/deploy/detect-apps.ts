@@ -51,6 +51,7 @@ const SITE_FRAMEWORKS: Framework[] = [
   { dependency: "next", name: "Next.js", kind: "web-app" },
   { dependency: "nuxt", name: "Nuxt", kind: "web-app" },
   { dependency: "@sveltejs/kit", name: "SvelteKit", kind: "web-app" },
+  { dependency: "@react-router/dev", name: "React Router", kind: "web-app" },
 ];
 
 const SERVER_FRAMEWORKS: Framework[] = [

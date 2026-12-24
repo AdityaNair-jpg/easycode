@@ -7,6 +7,7 @@ import { db } from "@easycode/database/client";
 import { Mode, MessageStatus } from "@easycode/database/enums";
 import type { Prisma } from "@easycode/database";
 import { 
+  type ApprovalRequest,
   type ChatStreamEvent,
   type MessagePart,
   toolCallArgsSchema,
@@ -15,6 +16,7 @@ import {
 import { createTools } from "../tools";
 import { buildSystemPrompt } from "../system-prompt";
 import { checkShell } from "../lib/shell";
+import { answerApproval, openApproval } from "../deploy/approvals";
 import { isSupportedChatModel, resolveChatModel } from "../lib/models";
 import type { AuthenticatedEnv } from "../middleware/require-auth";
 
@@ -25,6 +27,12 @@ const submitSchema = z.object({
 });
 
 const submitValidator = zValidator("json", submitSchema, (result, c) => {
+  if (!result.success) {
+    return c.json({ error: "Invalid request body" }, 400);
+  }
+});
+
+const approvalValidator = zValidator("json", z.object({ approved: z.boolean() }), (result, c) => {
   if (!result.success) {
     return c.json({ error: "Invalid request body" }, 400);
   }
@@ -100,7 +108,16 @@ async function streamAIResponse(
 ) {
   const { sessionId, model, cwd, history, mode, abortController } = params;
   const startTime = Date.now();
-  const tools = cwd ? createTools(cwd, mode) : undefined;
+  const requestApproval = async (
+    request: Omit<ApprovalRequest, "approvalId">,
+    signal?: AbortSignal,
+  ) => {
+    const { approvalId, answer } = openApproval(sessionId, signal);
+    const event: ChatStreamEvent = { type: "approval-request", approvalId, ...request };
+    await stream.writeSSE({ event: "approval-request", data: JSON.stringify(event) });
+    return answer;
+  };
+  const tools = cwd ? createTools(cwd, mode, { sessionId, requestApproval }) : undefined;
   const parts: MessagePart[] = [];
   const resolvedModel = resolveChatModel(model);
 
@@ -353,6 +370,23 @@ const app = new Hono<AuthenticatedEnv>()
       activeResumeSessionIds.delete(sessionId);
       throw error;
     }
+  })
+  .post("/:sessionId/approvals/:approvalId", approvalValidator, async (c) => {
+    const { sessionId, approvalId } = c.req.param();
+    const session = await db.session.findUnique({
+      where: { id: sessionId, userId: c.get("userId") },
+      select: { id: true },
+    });
+
+    if (!session) {
+      return c.json({ error: "Session not found" }, 404);
+    }
+
+    if (!answerApproval(session.id, approvalId, c.req.valid("json").approved)) {
+      return c.json({ error: "This command is no longer waiting for an answer" }, 404);
+    }
+
+    return c.json({ ok: true });
   })
   .post("/:sessionId", submitValidator, async (c) => {
     const sessionId = c.req.param("sessionId");

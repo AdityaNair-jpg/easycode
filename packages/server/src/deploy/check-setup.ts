@@ -20,7 +20,21 @@ function parseJson(text: string): Record<string, unknown> | null {
   }
 };
 
+async function checkVercel(cwd: string): Promise<string> {
+  const detailed = await runProgram(["vercel", "whoami", "--json"], { cwd });
+  const account = detailed.ok ? parseJson(detailed.stdout) : null;
+  if (account) {
+    const team = account.team as { slug?: string; plan?: string } | null | undefined;
+    return `signed in as ${account.username}${team?.slug ? `, team ${team.slug}${team.plan ? ` (${team.plan} plan)` : ""}` : ""}`;
+  }
+
+  // Older versions have no --json
+  const plain = await runProgram(["vercel", "whoami"], { cwd });
+  return plain.ok ? `signed in as ${firstLine(plain.stdout)}` : "not signed in (the user runs `vercel login`)";
+};
+
 const TOOLS: { name: string; versionArgs: string[]; account?: (cwd: string) => Promise<string> }[] = [
+  { name: "vercel", versionArgs: ["--version"], account: checkVercel },
   { name: "terraform", versionArgs: ["version"] },
   { name: "tofu", versionArgs: ["version"] },
 ];

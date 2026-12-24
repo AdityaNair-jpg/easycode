@@ -21,6 +21,8 @@ function formatToolName(name: string): string {
 };
 
 function formatToolArgs(tc: ClientToolCallPart): string {
+  // The reason is shown when asking for approval; here it would only repeat
+  if (tc.name === "runCommand") return String(tc.args.command);
   return Object.values(tc.args).map(String).join(" ");
 };
 

@@ -60,6 +60,7 @@ const VARIABLE_USES = [
   /\bBun\.env\.([A-Z][A-Z0-9_]*)\b/g,
   /\bos\.environ(?:\.get\(|\[)\s*["']([A-Z][A-Z0-9_]*)["']/g,
   /\bos\.getenv\(\s*["']([A-Z][A-Z0-9_]*)["']/g,
+  /\bos\.(?:Getenv|LookupEnv)\("([A-Z][A-Z0-9_]*)"/g,
 ];
 
 // Set by the platform or the tools, so nobody has to provide them

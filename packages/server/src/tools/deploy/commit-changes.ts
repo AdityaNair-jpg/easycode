@@ -1,5 +1,7 @@
-import { readFile } from "node:fs/promises";
-import { relative, resolve } from "node:path";
+import { existsSync } from "node:fs";
+import { copyFile, mkdtemp, readFile, rm } from "node:fs/promises";
+import { tmpdir } from "node:os";
+import { join, posix, relative, resolve } from "node:path";
 import { tool } from "ai";
 import { z } from "zod";
 import { deployEnvironment } from "../../deploy/environment";
@@ -20,14 +22,18 @@ export function getCoAuthor(): string {
   return `easyCode <${email}>`;
 };
 
-async function runGit(cwd: string, args: string[], input?: string) {
-  // Paths are taken literally, so a file name can't act as a git pattern
-  const proc = Bun.spawn(["git", "--literal-pathspecs", ...args], {
+// Paths go in over stdin, which has no length limit, and are taken literally,
+// so a file name can't act as a git pattern
+const FROM_STDIN = ["--pathspec-from-file=-", "--pathspec-file-nul"];
+const asInput = (paths: string[]) => paths.map((path) => `:(top,literal)${path}`).join("\0");
+
+async function runGit(cwd: string, args: string[], { input, index }: { input?: string; index?: string } = {}) {
+  const proc = Bun.spawn(["git", ...args], {
     cwd,
     stdin: input === undefined ? "ignore" : new TextEncoder().encode(input),
     stdout: "pipe",
     stderr: "pipe",
-    env: deployEnvironment(process.env),
+    env: { ...deployEnvironment(process.env), ...(index ? { GIT_INDEX_FILE: index } : {}) },
     timeout: GIT_TIMEOUT_MS,
   });
   const [stdout, stderr] = await Promise.all([
@@ -62,53 +68,79 @@ export function createCommitChangesTool(cwd: string) {
         paths.push(relative(cwd, resolved));
       }
 
+      const folder = await mkdtemp(join(tmpdir(), "easycode-commit-"));
       try {
-        const root = await runGit(cwd, ["rev-parse", "--show-toplevel"]);
-        if (!root.ok) {
-          return { error: `Not a git repository: ${root.message}. Ask the user before creating one.` };
+        const location = await runGit(cwd, ["rev-parse", "--show-toplevel", "--show-prefix"]);
+        if (!location.ok) {
+          return { error: `Not a git repository: ${location.message}. Ask the user before creating one.` };
         }
+        const [root = "", prefix = ""] = location.stdout.split("\n");
+        const nameOf = (path: string) => posix.relative(prefix, path);
 
         // Expands folders to the files that changed inside them. Paths come
         // back relative to the repository root, which can be above the project.
         const status = await runGit(cwd, [
-          "status", "--porcelain", "-z", "--no-renames", "--untracked-files=all", "--", ...paths,
+          "--literal-pathspecs", "status", "--porcelain", "-z", "--no-renames", "--untracked-files=all", "--", ...paths,
         ]);
         if (!status.ok) return { error: status.message };
 
         const changes = status.stdout
           .split("\0")
           .filter(Boolean)
-          .map((line) => ({ state: line.slice(0, 2), path: resolve(root.stdout.trim(), line.slice(3)) }));
+          .map((line) => ({ state: line.slice(0, 2), path: line.slice(3) }));
         if (changes.length === 0) {
           return { error: "Nothing to commit: none of those files have changes, or they are git-ignored." };
         }
 
-        for (const { state, path } of changes) {
-          const name = relative(cwd, path);
-          if (isUncommittableFile(path)) {
-            return { error: `Not committed: ${name} can hold secrets. Add it to .gitignore and leave it out.` };
-          }
-          if (state.includes("D")) continue;
+        // Already removed with `git rm`. A secret file that is still on disk
+        // stays removed; anything else that came back is committed again.
+        const removed = new Set(changes.filter(({ state }) => state === "D ").map(({ path }) => path));
+        const toAdd = changes.filter(
+          ({ state, path }) => state !== "D " && !(removed.has(path) && isUncommittableFile(path)),
+        );
 
-          const secret = findSecretInContent(await readFile(path, "utf-8").catch(() => ""));
+        for (const { state, path } of toAdd) {
+          if (state.includes("D")) continue;
+          if (isUncommittableFile(path)) {
+            return { error: `Not committed: ${nameOf(path)} can hold secrets. Add it to .gitignore and leave it out.` };
+          }
+
+          const secret = findSecretInContent(await readFile(resolve(root, path), "utf-8").catch(() => ""));
           if (secret) {
-            return { error: `Not committed: ${name} seems to contain ${secret}. Move it to an environment variable or a secret store.` };
+            return { error: `Not committed: ${nameOf(path)} seems to contain ${secret}. Move it to an environment variable or a secret store.` };
           }
         }
 
-        const changedPaths = changes.map(({ path }) => relative(cwd, path));
-        const added = await runGit(cwd, ["add", "--", ...changedPaths]);
-        if (!added.ok) return { error: `git add failed: ${added.message}` };
+        if (toAdd.length > 0) {
+          const added = await runGit(root, ["add", ...FROM_STDIN], { input: asInput(toAdd.map(({ path }) => path)) });
+          if (!added.ok) return { error: `git add failed: ${added.message}` };
+        }
+
+        // Commits from a copy of the index that leaves out what the user has
+        // staged. Their own index stays unlocked while the hooks run.
+        const index = join(folder, "index");
+        const ownIndex = await runGit(root, ["rev-parse", "--git-path", "index"]);
+        await copyFile(resolve(root, ownIndex.stdout.trim()), index);
+
+        const listed = [...new Set(changes.map(({ path }) => path))];
+        const staged = await runGit(root, ["diff", "--cached", "--name-only", "--no-renames", "-z"], { index });
+        const others = staged.stdout.split("\0").filter((path) => path && !listed.includes(path));
+        if (others.length > 0) {
+          const reset = await runGit(root, ["reset", "-q", ...FROM_STDIN], { index, input: asInput(others) });
+          if (!reset.ok) return { error: `Could not leave out the user's staged files: ${reset.message}` };
+        }
 
         const coAuthor = getCoAuthor();
         const committed = await runGit(
-          cwd,
-          ["commit", "--file=-", `--trailer=Co-Authored-By: ${coAuthor}`, "--only", "--", ...changedPaths],
-          message.trim(),
+          root,
+          ["commit", `--message=${message.trim()}`, `--trailer=Co-Authored-By: ${coAuthor}`],
+          { index },
         );
         if (!committed.ok) {
           return { error: `git commit failed, and the files are still staged: ${committed.message}` };
         }
+        // A hook may have reformatted the files on their way into the commit
+        await runGit(root, ["reset", "-q", ...FROM_STDIN], { input: asInput(listed) });
 
         const [hash, branch] = await Promise.all([
           runGit(cwd, ["rev-parse", "--short", "HEAD"]),
@@ -118,12 +150,14 @@ export function createCommitChangesTool(cwd: string) {
           success: true as const,
           commit: hash.stdout.trim(),
           branch: branch.stdout.trim() || "(detached HEAD)",
-          files: changedPaths,
+          files: listed.map(nameOf),
           coAuthor,
         };
       } catch (err) {
         const reason = err instanceof Error ? err.message : String(err);
         return { error: `Failed to commit: ${reason}` };
+      } finally {
+        await rm(folder, { recursive: true, force: true });
       }
     },
   });

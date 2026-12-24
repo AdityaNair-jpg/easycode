@@ -405,5 +405,7 @@ export function assessCommand(
   if (segments?.length && segments.every(isSafe)) {
     return { risk: "safe" };
   }
-  return { risk: DESTRUCTIVE.some((pattern) => pattern.test(command)) ? "destructive" : "change" };
+  // For Vercel, --force only skips the build cache
+  const text = command.replace(/(\b(?:vercel|vc)\b[^;&|\n]*?)\s--force\b/g, "$1");
+  return { risk: DESTRUCTIVE.some((pattern) => pattern.test(text)) ? "destructive" : "change" };
 };

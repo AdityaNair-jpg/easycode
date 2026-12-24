@@ -13,6 +13,9 @@ const MAX_COMMAND_ROWS = 10;
 // padding and the scrollbar, and rows for the question, the input and the hints
 const OTHER_COLUMNS = 10;
 const OTHER_ROWS = 18;
+// A new question takes no answer until the keys have been quiet this long, so
+// a double click or typing meant for something else can't answer it
+const SETTLE_MS = 500;
 
 // Shows control characters instead of letting them act on the terminal, so
 // the command on screen is exactly the command that would run
@@ -40,13 +43,21 @@ export function ApprovalPrompt({ request, waiting, onAnswer }: Props) {
   const { colors } = useTheme();
   const { push, pop, isTopLayer } = useKeyboardLayer();
   // Starts on "Don't run", so an Enter meant for the text box approves nothing
-  const [choice, setChoice] = useState({ runSelected: false });
+  const [choice, setChoice] = useState({ runSelected: false, ready: false });
   // Keys can arrive faster than the screen is drawn, so the handlers read this
   // and the state only draws it
   const choiceRef = useRef(choice);
   const update = useCallback((change: Partial<typeof choice>) => {
     choiceRef.current = { ...choiceRef.current, ...change };
     setChoice(choiceRef.current);
+  }, []);
+  const quietTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const waitForQuiet = useCallback(() => {
+    if (quietTimerRef.current) clearTimeout(quietTimerRef.current);
+    quietTimerRef.current = setTimeout(() => update({ ready: true }), SETTLE_MS);
+  }, [update]);
+  useEffect(() => () => {
+    if (quietTimerRef.current) clearTimeout(quietTimerRef.current);
   }, []);
   const commandRef = useRef<ScrollBoxRenderable>(null);
   const { width, height } = useTerminalDimensions();
@@ -62,8 +73,10 @@ export function ApprovalPrompt({ request, waiting, onAnswer }: Props) {
   // Take the keyboard once no dialog or menu is using it
   const canTakeKeyboard = isTopLayer("base");
   useEffect(() => {
-    if (canTakeKeyboard) push(LAYER, () => { onAnswer(false); return true; });
-  }, [canTakeKeyboard, push, onAnswer]);
+    if (!canTakeKeyboard) return;
+    push(LAYER, () => { onAnswer(false); return true; });
+    waitForQuiet();
+  }, [canTakeKeyboard, push, onAnswer, waitForQuiet]);
   useEffect(() => () => pop(LAYER), [pop]);
 
   useKeyboard((key) => {
@@ -72,6 +85,9 @@ export function ApprovalPrompt({ request, waiting, onAnswer }: Props) {
     if (key.name === "escape") {
       key.preventDefault();
       onAnswer(false);
+    } else if (!choiceRef.current.ready && key.name !== "up" && key.name !== "down") {
+      key.preventDefault();
+      waitForQuiet();
     } else if (key.name === "left" || key.name === "right") {
       key.preventDefault();
       update({ runSelected: key.name === "right" });
@@ -122,13 +138,13 @@ export function ApprovalPrompt({ request, waiting, onAnswer }: Props) {
             {choices.map(({ label, approved }) => {
               const isSelected = choice.runSelected === approved;
               return (
-                <Clickable key={label} onClick={() => onAnswer(approved)}>
+                <Clickable key={label} disabled={!choice.ready} onClick={() => onAnswer(approved)}>
                   {(hovered) => (
                     <text
                       selectable={false}
                       fg={isSelected ? "black" : "white"}
                       bg={isSelected ? colors.selection : undefined}
-                      attributes={hovered ? TextAttributes.UNDERLINE : 0}
+                      attributes={hovered ? TextAttributes.UNDERLINE : choice.ready ? 0 : TextAttributes.DIM}
                     >
                       {` ${label} `}
                     </text>

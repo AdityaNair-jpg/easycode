@@ -86,6 +86,25 @@ describe("recognises", () => {
   });
 });
 
+describe("lets what the app needs decide", () => {
   const server = (dependencies: Record<string, string>) =>
     only({ "package.json": { dependencies: { express: "5", ...dependencies } }, "index.js": "" });
+
+  test("a plain API can go anywhere", async () => {
+    const { recommendations } = await server({});
+    expect(recommendations.find(({ platform }) => platform === "vercel")?.fit).toBe("great");
+  });
+
+  test("WebSockets and queues point to ECS", async () => {
+    const { recommendations } = await server({ "socket.io": "4", bullmq: "5" });
+    expect(recommendations[0]?.platform).toBe("aws-ecs");
+    expect(recommendations.find(({ platform }) => platform === "aws-lambda")?.fit).toBe("poor");
+  });
+
+  test("SQLite on disk points to a server", async () => {
+    const { recommendations } = await server({ "better-sqlite3": "12" });
+    expect(recommendations[0]?.platform).toBe("aws-server");
+    expect(recommendations.find(({ platform }) => platform === "vercel")?.fit).toBe("poor");
+  });
+});
 

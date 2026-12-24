@@ -125,3 +125,8 @@ describe("warns that it can delete", () => {
   });
 });
 
+test("a script that deploys is not taken for a build", () => {
+  expect(risk("npm run build", ["build"])).toBe("change");
+  expect(risk("npm run test", ["build"])).toBe("safe");
+});
+

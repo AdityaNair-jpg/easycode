@@ -242,6 +242,7 @@ const DESTRUCTIVE = [
   /\b(terraform|tofu)\b.*(-destroy\b|\bforce-unlock\b|\bstate\s+(rm|push|mv)\b)/,
   /\baws\b.*\s(delete|terminate|deregister|purge|remove|batch-delete|schedule-key-deletion)\b/,
   /\baws\s.*\bs3\b.*\b(rb|rm|mv)\b/,
+  /--(delete|force|force-destroy|allow-destroy|accept-data-loss|hard|purge|overwrite)\b/,
 ];
 
 export function assessCommand(

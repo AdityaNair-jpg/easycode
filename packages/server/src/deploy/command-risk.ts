@@ -344,6 +344,13 @@ function isSafeSegment({ words, readsPipe }: Segment, deployingScripts: Readonly
   // Nothing else here needs input, so being piped into is unexpected
   if (readsPipe) return false;
 
+  // The project's own copy. Plain npx would download a missing one.
+  const runsOwnCopy =
+    (["npx", "bunx"].includes(program) && args[0] === "--no-install") || (program === "pnpm" && args[0] === "exec");
+  if (runsOwnCopy) {
+    return ["tsc", "cdk"].includes(args[1] ?? "") && isAllowedByRule(RULES[args[1]!]!, args.slice(2));
+  }
+
   if (PACKAGE_MANAGERS.includes(program)) return isSafePackageManager(program, args, deployingScripts);
   if (program === "terraform" || program === "tofu") {
     const own = args[0]?.startsWith("-chdir=") ? args.slice(1) : args;

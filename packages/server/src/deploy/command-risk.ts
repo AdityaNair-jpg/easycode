@@ -175,6 +175,8 @@ const RULES: Record<string, Rule> = {
     allowed: ["synth", "diff", "ls", "list", "doctor"],
     // The first three take a command to run
     forbidden: /^(--app|--build|--plugin|--output|--role-arn|--proxy)(=|$)|^-[apor]/,
+    // Without this option a diff creates a change set in the account
+    check: (args) => args[0] !== "diff" || /--method[= ]template\b/.test(args.join(" ")),
   },
   ls: {},
   pwd: {},

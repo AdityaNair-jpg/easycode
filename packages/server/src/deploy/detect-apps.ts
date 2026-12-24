@@ -55,6 +55,7 @@ const SITE_FRAMEWORKS: Framework[] = [
   { dependency: "@remix-run/react", name: "Remix", kind: "web-app" },
   { dependency: "@tanstack/react-start", name: "TanStack Start", kind: "web-app" },
   { dependency: "@solidjs/start", name: "SolidStart", kind: "web-app" },
+  { dependency: "@angular/ssr", name: "Angular", kind: "web-app" },
   { dependency: "astro", name: "Astro", kind: "static-site" },
   { dependency: "gatsby", name: "Gatsby", kind: "static-site" },
   { dependency: "@docusaurus/core", name: "Docusaurus", kind: "static-site" },
@@ -66,6 +67,8 @@ const SERVER_FRAMEWORKS: Framework[] = [
 ];
 
 const CLIENT_FRAMEWORKS: Framework[] = [
+  { dependency: "@angular/core", name: "Angular", kind: "static-site" },
+  { dependency: "react-scripts", name: "Create React App", kind: "static-site" },
 ];
 
 type OtherRuntime = {

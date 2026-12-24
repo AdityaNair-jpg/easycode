@@ -1,7 +1,8 @@
 import { EmptyBorder } from "../border";
 import { useTheme } from "../../providers/theme";
 import type { ClientMessagePart, ClientToolCallPart } from "../../hooks/use-chat";
-import { Mode } from "@easycode/database/enums";
+import type { Mode } from "@easycode/database/enums";
+import { getModeColor, getModeLabel } from "../../lib/mode";
 import { TextAttributes } from "@opentui/core";
 
 type Props = {
@@ -128,7 +129,7 @@ export function BotMessage({
           
           <text
             attributes={interrupted ? TextAttributes.DIM : 0}
-            fg={interrupted ? undefined : mode === Mode.PLAN ? colors.planMode : colors.primary}
+            fg={interrupted ? undefined : getModeColor(mode, colors)}
           >
             ◉
           </text>
@@ -136,7 +137,7 @@ export function BotMessage({
           <box flexDirection="row" gap={1}>
             
             <text attributes={interrupted ? TextAttributes.DIM : 0}>
-              {mode === Mode.PLAN ? "Plan" : "Build"}
+              {getModeLabel(mode)}
             </text>
 
             <text attributes={TextAttributes.DIM} fg={colors.dimSeparator}>

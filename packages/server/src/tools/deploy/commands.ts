@@ -49,3 +49,16 @@ export function createRunCommandTool({ cwd, sessionId, requestApproval }: Deploy
     },
   });
 };
+
+export function createCheckCommandTool({ sessionId }: DeployContext) {
+  return tool({
+    description: "Check a command that is still running: waits a while, then returns its status and latest output.",
+    inputSchema: z.object({
+      id: z.string().describe('The id runCommand returned, e.g. "cmd-3"'),
+      waitSeconds: waitSeconds(60),
+    }),
+    execute: async ({ id, waitSeconds: seconds }, { abortSignal }) =>
+      (await waitForCommand({ sessionId, id, seconds, signal: abortSignal })) ??
+      { error: `There is no command ${id} in this session. It may have finished long ago, or the server restarted.` },
+  });
+};

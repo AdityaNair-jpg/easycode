@@ -56,6 +56,10 @@ const SITE_FRAMEWORKS: Framework[] = [
   { dependency: "@tanstack/react-start", name: "TanStack Start", kind: "web-app" },
   { dependency: "@solidjs/start", name: "SolidStart", kind: "web-app" },
   { dependency: "astro", name: "Astro", kind: "static-site" },
+  { dependency: "gatsby", name: "Gatsby", kind: "static-site" },
+  { dependency: "@docusaurus/core", name: "Docusaurus", kind: "static-site" },
+  { dependency: "vitepress", name: "VitePress", kind: "static-site" },
+  { dependency: "@11ty/eleventy", name: "Eleventy", kind: "static-site" },
 ];
 
 const SERVER_FRAMEWORKS: Framework[] = [

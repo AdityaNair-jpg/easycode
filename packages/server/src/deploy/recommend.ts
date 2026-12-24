@@ -1,0 +1,110 @@
+import type { AppKind, AppNeeds, DetectedApp } from "./detect-apps";
+
+export type PlatformId =
+  | "vercel"
+
+export type Recommendation = {
+  platform: PlatformId;
+  fit: "great" | "workable" | "poor";
+  idleCost: string;
+  why: string[];
+  watchOut: string[];
+};
+
+type Platform = {
+  name: string;
+  // Rough us-east-1 cost with almost no traffic, checked 2026-12-24
+  idleCost: string;
+};
+
+export const PLATFORMS: Record<PlatformId, Platform> = {
+  "vercel": { name: "Vercel", idleCost: "$0 on Hobby (personal, non-commercial use only), $20/month on Pro" },
+};
+
+type Score = { points: number; why: string[]; watchOut: string[] };
+type Rule = (app: DetectedApp) => Score | null;
+
+const GREAT = 75;
+const WORKABLE = 40;
+
+const VERCEL_STABLE_RUNTIMES = ["Node.js", "Python", "none"];
+const VERCEL_BETA_RUNTIMES = ["Bun", "Go", "Rust", "Ruby"];
+
+function answersRequests(kind: AppKind): boolean {
+  return kind === "web-app" || kind === "server";
+};
+
+// Each need an app has that a platform handles badly
+function applyNeeds(
+  score: Score,
+  needs: AppNeeds,
+  penalties: Partial<Record<keyof AppNeeds, [points: number, note: string]>>,
+) {
+  for (const [need, penalty] of Object.entries(penalties)) {
+    const evidence = needs[need as keyof AppNeeds];
+    if (!evidence) continue;
+    score.points -= penalty[0];
+    score.watchOut.push(`${penalty[1]} (it ${evidence})`);
+  }
+};
+
+const RULES: Record<PlatformId, Rule> = {
+  "vercel": (app) => {
+    const score: Score = { points: 0, why: [], watchOut: [] };
+
+    if (app.kind === "static-site") {
+      score.points = 90;
+      score.why.push("Static files need no setup, and every branch gets a preview URL");
+      return score;
+    }
+    if (app.kind === "worker") {
+      return {
+        points: 45,
+        why: ["Daemons run an always-on process from a Dockerfile"],
+        watchOut: ["Daemons are in beta, run in production only, and use up the Hobby allowance in about 9 days"],
+      };
+    }
+    if (!answersRequests(app.kind)) return null;
+
+    score.points = app.kind === "web-app" ? 95 : 78;
+    score.why.push(
+      app.kind === "web-app"
+        ? `${app.framework} is detected and built without configuration, with a preview URL per branch`
+        : `Runs ${app.framework} as functions that scale to zero`,
+    );
+
+    if (VERCEL_BETA_RUNTIMES.includes(app.runtime)) {
+      score.points -= app.kind === "web-app" ? 5 : 12;
+      score.watchOut.push(`The ${app.runtime} runtime is in beta on Vercel`);
+    } else if (!VERCEL_STABLE_RUNTIMES.includes(app.runtime)) {
+      score.points -= 25;
+      score.watchOut.push(`${app.runtime} has to run from a Dockerfile, and Vercel's container runtime is in beta`);
+    }
+    applyNeeds(score, app.needs, {
+      localDisk: [50, "Files written on Vercel don't persist, so this data has to move to a hosted database or Blob storage"],
+      backgroundWork: [25, "Background work needs Daemons, which are in beta, or a separate worker"],
+      websockets: [25, "WebSocket connections close when the function reaches its time limit (5 minutes on Hobby, 13 on Pro), so clients must reconnect and shared state must live in a store like Redis"],
+      childProcesses: [20, "Other programs must be part of the function bundle and finish within its time limit"],
+      heavyRuntime: [25, "Large dependencies can pass the 250 MB bundle limit (500 MB for Python), and memory stops at 4 GB"],
+      longResponses: [3, "Responses stop at 5 minutes on Hobby and 13 on Pro"],
+    });
+    return score;
+  },
+};
+
+// Best first. Empty for things that aren't hosted, such as libraries.
+export function recommendPlatforms(app: DetectedApp): Recommendation[] {
+  return (Object.keys(RULES) as PlatformId[])
+    .flatMap((platform) => {
+      const score = RULES[platform](app);
+      return score ? [{ platform, ...score }] : [];
+    })
+    .sort((a, b) => b.points - a.points)
+    .map(({ platform, points, why, watchOut }) => ({
+      platform,
+      fit: points >= GREAT ? "great" : points >= WORKABLE ? "workable" : "poor",
+      idleCost: PLATFORMS[platform].idleCost,
+      why,
+      watchOut,
+    }));
+};

@@ -92,6 +92,12 @@ export function createCommitChangesTool(cwd: string) {
           return { error: "Nothing to commit: none of those files have changes, or they are git-ignored." };
         }
 
+        const markers = ["MERGE_HEAD", "CHERRY_PICK_HEAD", "REVERT_HEAD", "rebase-merge", "rebase-apply"];
+        const unfinished = await runGit(root, ["rev-parse", ...markers.flatMap((marker) => ["--git-path", marker])]);
+        if (unfinished.stdout.split("\n").some((path) => path && existsSync(resolve(root, path)))) {
+          return { error: "The repository is in the middle of a merge, rebase or cherry-pick. Ask the user to finish that first." };
+        }
+
         // Already removed with `git rm`. A secret file that is still on disk
         // stays removed; anything else that came back is committed again.
         const removed = new Set(changes.filter(({ state }) => state === "D ").map(({ path }) => path));

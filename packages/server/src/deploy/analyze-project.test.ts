@@ -108,3 +108,13 @@ describe("lets what the app needs decide", () => {
   });
 });
 
+test("reports variable names and never their values", async () => {
+  const analysis = await analyzeProject(await project({
+    "package.json": { dependencies: { express: "5" } },
+    "index.js": "process.env.STRIPE_KEY; process.env.PORT; process.env.ProgramFiles",
+    ".env": "DATABASE_URL=postgres://user:hunter2@host/db",
+  }));
+  expect(analysis.environmentVariables).toEqual(["DATABASE_URL", "STRIPE_KEY"]);
+  expect(JSON.stringify(analysis) + formatAnalysis(analysis)).not.toContain("hunter2");
+});
+

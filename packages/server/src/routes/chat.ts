@@ -18,7 +18,7 @@ import { buildSystemPrompt } from "../system-prompt";
 import { checkShell } from "../lib/shell";
 import { analyzeProject, formatAnalysis } from "../deploy/analyze-project";
 import { answerApproval, openApproval } from "../deploy/approvals";
-import { getRunningCommands } from "../deploy/commands";
+import { getRunningCommands, getUnreportedCommands, markReported, type CommandReport } from "../deploy/commands";
 import { isSupportedChatModel, resolveChatModel } from "../lib/models";
 import type { AuthenticatedEnv } from "../middleware/require-auth";
 
@@ -87,6 +87,7 @@ type StreamParams = {
 // The server drops a connection that is silent for 255 seconds, and waiting
 // for a deployment or for the user's approval easily takes longer
 const KEEP_ALIVE_MS = 20_000;
+const MAX_NOTED_OUTPUT = 3_000;
 
 function startsDeploying(mode: Mode, messages: { role: string; mode: Mode }[]): boolean {
   return (
@@ -128,6 +129,15 @@ function getRunningCommandsNote(sessionId: string): string[] {
   if (running.length === 0) return [];
   const list = running.map(({ id, command, seconds }) => `${id} (${seconds}s so far): ${command}`);
   return [`[Commands from earlier that are still running. Follow them with checkCommand.\n${list.join("\n")}]`];
+};
+
+function getFinishedCommandsNote(finished: CommandReport[]): string[] {
+  if (finished.length === 0) return [];
+  const list = finished.map(
+    ({ id, command, exitCode, output }) =>
+      `${id} ended with exit code ${exitCode ?? "unknown"}: ${command}\n${output.slice(-MAX_NOTED_OUTPUT)}`,
+  );
+  return [`[Commands from earlier that have ended since your last reply. Don't run them again without checking what they did.\n${list.join("\n\n")}]`];
 };
 
 async function streamAIResponse(
@@ -209,8 +219,11 @@ async function streamAIResponse(
       `[Project analysis, run just now:\n${analysis}]`,
       shellNote,
       ...getRunningCommandsNote(sessionId),
+      ...getFinishedCommandsNote(finishedCommands),
     ];
   };
+
+  const finishedCommands = mode === Mode.DEPLOY ? getUnreportedCommands(sessionId) : [];
 
   // An SSE comment, which clients skip
   const keepAlive = setInterval(() => void stream.write(": keep-alive\n\n"), KEEP_ALIVE_MS);
@@ -327,6 +340,8 @@ async function streamAIResponse(
         duration: Math.round(elapsedMs / 1000),
       },
     });
+
+    markReported(finishedCommands);
 
     const doneEvent: ChatStreamEvent = {
       type: "done",

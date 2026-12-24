@@ -20,6 +20,8 @@ type TrackedCommand = {
   output: string;
   dropped: number;
   finished: Promise<void>;
+  // Whether the model has seen how it ended
+  reported: boolean;
 };
 
 export type CommandReport = {
@@ -93,6 +95,7 @@ export function startCommand(
     output: "",
     dropped: 0,
     finished,
+    reported: false,
   };
 
   const finish = (exitCode: number | null) => {
@@ -161,6 +164,8 @@ export async function waitForCommand(
   clearTimeout(timer);
   signal?.removeEventListener("abort", onAbort);
 
+  // An interrupted reply never gets to the model
+  if (entry.finishedAt && !signal?.aborted) entry.reported = true;
   return describe(entry);
 };
 
@@ -168,6 +173,20 @@ export function getRunningCommands(sessionId: string): CommandReport[] {
   return [...commands.values()]
     .filter((entry) => entry.sessionId === sessionId && !entry.finishedAt)
     .map(describe);
+};
+
+// Commands that ended after the reply that started them was over
+export function getUnreportedCommands(sessionId: string): CommandReport[] {
+  return [...commands.values()]
+    .filter((entry) => entry.sessionId === sessionId && entry.finishedAt && !entry.reported)
+    .map(describe);
+};
+
+export function markReported(reports: CommandReport[]) {
+  for (const { id } of reports) {
+    const entry = commands.get(id);
+    if (entry) entry.reported = true;
+  }
 };
 
 // Asks first, so terraform and friends can release their locks, then insists

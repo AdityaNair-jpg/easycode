@@ -5,6 +5,7 @@ import awsLambda from "./aws-lambda.md" with { type: "text" };
 import awsServer from "./aws-server.md" with { type: "text" };
 import awsStatic from "./aws-static.md" with { type: "text" };
 import docker from "./docker.md" with { type: "text" };
+import githubActions from "./github-actions.md" with { type: "text" };
 import terraform from "./terraform.md" with { type: "text" };
 import terraformEcs from "./terraform-ecs.md" with { type: "text" };
 import vercel from "./vercel.md" with { type: "text" };
@@ -21,6 +22,7 @@ export const SKILLS = {
   "terraform": { summary: "Write and apply Terraform safely, with a template for a static site", instructions: terraform },
   "terraform-ecs": { summary: "Terraform template for a container service or worker on ECS", instructions: terraformEcs },
   "docker": { summary: "Production Dockerfiles for Node, Bun and Python", instructions: docker },
+  "github-actions": { summary: "Deploy on push with GitHub Actions, without stored AWS keys", instructions: githubActions },
 } satisfies Record<string, Skill>;
 
 export type SkillName = keyof typeof SKILLS;

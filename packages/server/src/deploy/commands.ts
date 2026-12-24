@@ -152,3 +152,9 @@ export async function waitForCommand(
   return describe(entry);
 };
 
+export function getRunningCommands(sessionId: string): CommandReport[] {
+  return [...commands.values()]
+    .filter((entry) => entry.sessionId === sessionId && !entry.finishedAt)
+    .map(describe);
+};
+

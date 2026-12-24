@@ -15,5 +15,6 @@ export {
   chatStreamEventSchema,
   type MessagePart,
   type ApprovalRisk,
+  type ApprovalRequest,
   type ChatStreamEvent,
 } from "./schemas";

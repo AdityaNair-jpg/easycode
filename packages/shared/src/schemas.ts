@@ -70,3 +70,8 @@ export const chatStreamEventSchema = z.discriminatedUnion("type", [
 ]);
 
 export type ChatStreamEvent = z.infer<typeof chatStreamEventSchema>;
+
+export type ApprovalRequest = Omit<
+  Extract<ChatStreamEvent, { type: "approval-request" }>,
+  "type"
+>;

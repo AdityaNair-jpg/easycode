@@ -130,3 +130,21 @@ test("Tab goes through all three modes", async () => {
   expect(screen()).toContain("Build");
 });
 
+test("shows the command, and Enter alone doesn't run it", async () => {
+  await startReply();
+  await stream(approval("a1"));
+  expect(screen()).toContain("vercel deploy --prod");
+  expect(screen()).toContain("Puts the site online");
+
+  await press("RETURN");
+  expect(answers).toEqual([{ approvalId: "a1", approved: false }]);
+  expect(screen()).not.toContain("Run this command?");
+});
+
+test("runs it after choosing to", async () => {
+  await startReply();
+  await stream(approval("a1"));
+  await press("ARROW_RIGHT", "RETURN");
+  expect(answers).toEqual([{ approvalId: "a1", approved: true }]);
+});
+

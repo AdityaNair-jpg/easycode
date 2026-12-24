@@ -219,7 +219,13 @@ function mentionsPackage(manifest: string, name: string): boolean {
   return new RegExp(`(^|["'\\s/])${escaped}(["'\\s=<>~!\\[;,@]|$)`, "im").test(manifest);
 };
 
-function findNeeds(hasPackage: (name: string) => boolean, sources: SourceFile[]): AppNeeds {
+// Run while building or releasing, not by the app itself
+const BUILD_FILE = /^(scripts?|bin|tools?|ci|\.github)\/|(^|\/)([\w.-]+\.config|gulpfile|Gruntfile|setup)\.\w+$/i;
+
+function findNeeds(hasPackage: (name: string) => boolean, allSources: SourceFile[], directory = "."): AppNeeds {
+  const sources = allSources.filter(
+    ({ path }) => !BUILD_FILE.test(directory === "." ? path : path.slice(directory.length + 1)),
+  );
   const needs: AppNeeds = {};
   for (const need of Object.keys(NEED_PACKAGES) as (keyof AppNeeds)[]) {
     const found = NEED_PACKAGES[need].find(hasPackage);
@@ -358,7 +364,7 @@ export async function detectApps(cwd: string, files: ProjectFiles): Promise<Dete
           runtime: detectNodeRuntime(manifest, files, sources),
           hasDockerfile: hasDockerfile(directory),
           databases: findDatabases(hasPackage, sources),
-          needs: findNeeds(hasPackage, sources),
+          needs: findNeeds(hasPackage, sources, directory),
         });
       }
     }
@@ -381,7 +387,7 @@ export async function detectApps(cwd: string, files: ProjectFiles): Promise<Dete
         runtime,
         hasDockerfile: hasDockerfile(directory),
         databases: findDatabases(hasPackage, sources),
-        needs: findNeeds(hasPackage, sources),
+        needs: findNeeds(hasPackage, sources, directory),
       });
     }
   }

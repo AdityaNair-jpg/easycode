@@ -108,6 +108,19 @@ const AWS_READS: Record<string, RegExp> = {
   "configure": /^(list|list-profiles)$/,
 };
 
+const AWS_FORBIDDEN = [
+  "--endpoint-url", "--cli-input-json", "--cli-input-yaml", "--debug", "--no-verify-ssl",
+  "--ca-bundle", "--cli-auto-prompt", "--generate-cli-skeleton",
+];
+
+function isForbiddenAwsOption(arg: string): boolean {
+  // Loads a file from this computer and sends it
+  if (/fileb?:\/\//.test(arg)) return true;
+  // The AWS CLI also accepts the start of an option, such as --endpoint
+  const name = arg.split("=", 1)[0]!;
+  return name.length > 2 && name.startsWith("--") && AWS_FORBIDDEN.some((option) => option.startsWith(name));
+};
+
 // `git branch -vv -D x` still deletes, so nothing but listing options may
 // follow these two
 function listsOnly([command, ...args]: string[]): boolean {
@@ -150,8 +163,8 @@ const RULES: Record<string, Rule> = {
       "--profile": true, "--region": true, "--output": true, "--query": true, "--color": true,
       "--no-cli-pager": false, "--no-paginate": false,
     },
-    forbidden: /^--(endpoint-url|cli-input-json|cli-input-yaml|debug|no-verify-ssl|ca-bundle|cli-auto-prompt|generate-cli-skeleton)(=|$)|^(file|fileb):\/\//,
-    check: ([service = "", operation = ""]) => AWS_READS[service]?.test(operation) ?? false,
+    check: ([service = "", operation = "", ...options]) =>
+      (AWS_READS[service]?.test(operation) ?? false) && !options.some(isForbiddenAwsOption),
   },
   docker: {
     allowed: ["version", "info", "ps", "images", "image ls", "build", "buildx build", "compose ps", "compose build"],

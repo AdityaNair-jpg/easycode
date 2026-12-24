@@ -241,7 +241,15 @@ const RULES: Record<string, Rule> = {
   python: { check: (args) => args.length === 1 && /^(--version|-V)$/.test(args[0]!) },
   go: { allowed: ["version", "build", "test", "vet"], forbidden: /^-(exec|toolexec)(=|$)/ },
   cargo: { allowed: ["build", "test", "check", "clippy"], forbidden: /^--config(=|$)/ },
-  tsc: {},
+  tsc: {
+    // `tsc @file` prints the file in its errors, and --outFile overwrites any
+    check: (args) =>
+      args.every(
+        (arg, i) =>
+          /^(--noEmit|--pretty|--skipLibCheck|--incremental|--project|-p|--build|-b)$/.test(arg) ||
+          (/^(--project|-p|--build|-b)$/.test(args[i - 1] ?? "") && !/^[-@]/.test(arg) && !isSecretFile(arg)),
+      ),
+  },
 };
 
 const TERRAFORM: Rule = {

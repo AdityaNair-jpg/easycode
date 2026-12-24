@@ -1,6 +1,6 @@
 import { runProgram } from "./run-program";
 
-export const MONITORED_SERVICES = ["vercel", "http"] as const;
+export const MONITORED_SERVICES = ["vercel", "ecs", "http"] as const;
 
 export type MonitorRequest = {
   service: (typeof MONITORED_SERVICES)[number];
@@ -60,6 +60,37 @@ async function checkVercel(target: string, run: Run): Promise<MonitorState> {
   return { state, detail: `${status}\n${tail(logs.stdout || logs.stderr)}` };
 };
 
+const ECS_FAILED = ["STOPPED", "ROLLBACK_SUCCESSFUL", "ROLLBACK_FAILED"];
+
+async function checkEcs(target: string, run: Run): Promise<MonitorState> {
+  const [cluster, service] = target.split("/");
+  if (!cluster || !service) return { state: "unknown", detail: 'Give the target as "cluster/service"' };
+
+  // The rollout itself, not whether the service is steady: a service that was
+  // rolled back to the old version is steady too
+  const [deployments, services] = await Promise.all([
+    run(["aws", "ecs", "list-service-deployments", "--cluster", cluster, "--service", service, "--output", "json"]),
+    run(["aws", "ecs", "describe-services", "--cluster", cluster, "--services", service, "--output", "json"]),
+  ]);
+  if (!deployments.ok) return { state: "unknown", detail: tail(deployments.stderr) };
+
+  type Deployment = { status?: string; statusReason?: string; createdAt?: string };
+  type Service = { runningCount?: number; desiredCount?: number; events?: { message?: string }[] };
+  const list = parseJson<{ serviceDeployments?: Deployment[] }>(deployments.stdout)?.serviceDeployments ?? [];
+  const latest = [...list].sort((a, b) => Date.parse(b.createdAt ?? "") - Date.parse(a.createdAt ?? ""))[0];
+  if (!latest?.status) return { state: "unknown", detail: "This service has no deployments" };
+
+  const current = parseJson<{ services?: Service[] }>(services.stdout)?.services?.[0];
+  const detail = [
+    `${latest.status}${latest.statusReason ? `: ${latest.statusReason}` : ""}`,
+    current ? `${current.runningCount} of ${current.desiredCount} tasks running` : "",
+    ...(current?.events ?? []).slice(0, 5).map(({ message }) => message ?? ""),
+  ].filter(Boolean).join("\n");
+
+  if (latest.status === "SUCCESSFUL") return { state: "succeeded", detail };
+  return { state: ECS_FAILED.includes(latest.status) ? "failed" : "in_progress", detail };
+};
+
 async function checkHttp(target: string, signal?: AbortSignal): Promise<MonitorState> {
   const started = performance.now();
   try {
@@ -114,7 +145,7 @@ export async function monitorDeployment(
       current = await checkHttp(target, signal);
       successes = current.state === "succeeded" ? successes + 1 : 0;
     } else {
-      const check = { vercel: checkVercel }[service];
+      const check = { vercel: checkVercel, ecs: checkEcs }[service];
       current = await check(target, run);
     }
 

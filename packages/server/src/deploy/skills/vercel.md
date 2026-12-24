@@ -51,6 +51,8 @@ Most frameworks need no file. Write `vercel.json` only when a default is wrong:
 }
 ```
 
+Top-level `"regions": ["iad1"]` pins the functions to a region, which should be the database's.
+
 In a monorepo, make one Vercel project per app and set each one's root directory. Services (beta) can hold a frontend and a backend in one project:
 
 ```json

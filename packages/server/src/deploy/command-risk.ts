@@ -90,6 +90,7 @@ const AWS_READS: Record<string, RegExp> = {
   "sts": /^get-caller-identity$/,
   "ecs": /^(list-.+|describe-(services|clusters|tasks|service-deployments|service-revisions|express-gateway-service)|wait)$/,
   "ecr": /^(describe-.+|list-images|wait)$/,
+  "elbv2": /^(describe-.+|wait)$/,
 };
 
 const RULES: Record<string, Rule> = {

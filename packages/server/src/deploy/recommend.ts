@@ -3,6 +3,7 @@ import type { AppKind, AppNeeds, DetectedApp } from "./detect-apps";
 export type PlatformId =
   | "vercel"
   | "aws-static"
+  | "aws-amplify"
 
 export type Recommendation = {
   platform: PlatformId;
@@ -21,6 +22,7 @@ type Platform = {
 export const PLATFORMS: Record<PlatformId, Platform> = {
   "vercel": { name: "Vercel", idleCost: "$0 on Hobby (personal, non-commercial use only), $20/month on Pro" },
   "aws-static": { name: "AWS S3 + CloudFront", idleCost: "about $0" },
+  "aws-amplify": { name: "AWS Amplify", idleCost: "$0 on Basic, $20/month on Pro" },
 };
 
 type Score = { points: number; why: string[]; watchOut: string[] };
@@ -29,6 +31,7 @@ type Rule = (app: DetectedApp) => Score | null;
 const GREAT = 75;
 const WORKABLE = 40;
 
+const AMPLIFY_FRAMEWORKS = ["Next.js", "Nuxt", "Astro", "SvelteKit"];
 const VERCEL_STABLE_RUNTIMES = ["Node.js", "Python", "none"];
 const VERCEL_BETA_RUNTIMES = ["Bun", "Go", "Rust", "Ruby"];
 
@@ -100,6 +103,27 @@ const RULES: Record<PlatformId, Rule> = {
       why: ["A private bucket behind a CDN costs almost nothing and stays in your AWS account"],
       watchOut: ["No preview URLs unless you build them, and the first CloudFront rollout can take several minutes"],
     };
+  },
+
+  "aws-amplify": (app) => {
+    if (app.kind !== "web-app" && app.kind !== "static-site") return null;
+    if (!AMPLIFY_FRAMEWORKS.includes(app.framework)) return null;
+
+    const score: Score = {
+      points: app.kind === "web-app" ? 78 : 65,
+      why: [`Closest AWS match to Vercel for ${app.framework}, with previews and fast rollback`],
+      watchOut: ["Relaunched in November 2026, so it is new, and requests stop at 60 seconds"],
+    };
+    if (app.framework === "Next.js") score.watchOut.push("Needs Next.js 15.5.15 or later");
+    applyNeeds(score, app.needs, {
+      localDisk: [50, "Local files don't persist"],
+      backgroundWork: [30, "Background work needs a separate service"],
+      websockets: [40, "WebSockets need a separate service"],
+      childProcesses: [20, "Other programs must be part of the function package"],
+      heavyRuntime: [30, "Functions stop at 2 GB of memory and a 512 MB package"],
+      longResponses: [15, "AI responses can pass the 60 second limit"],
+    });
+    return score;
   },
 };
 

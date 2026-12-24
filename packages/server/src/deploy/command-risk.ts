@@ -102,6 +102,7 @@ const AWS_READS: Record<string, RegExp> = {
   "acm": /^(list-certificates|describe-certificate|wait)$/,
   "route53": /^(list-(hosted-zones|hosted-zones-by-name|resource-record-sets)|get-(hosted-zone|change)|wait)$/,
   "iam": /^(list-(roles|policies|attached-role-policies|role-policies)|get-(role|role-policy|policy|policy-version))$/,
+  "budgets": /^describe-budgets?$/,
 };
 
 const RULES: Record<string, Rule> = {

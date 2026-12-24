@@ -2,7 +2,7 @@
 
 Checked against the AWS docs in December 2026. For containers that must stay on: WebSockets, background work, long requests, heavy dependencies.
 
-**Tell the user the cost before creating anything.** With no traffic at all, one small task behind a load balancer is about $36 a month (0.25 vCPU, 0.5 GB) and about $63 with 1 vCPU and 2 GB. Private subnets add about $33 for each NAT gateway. A worker without a load balancer is about $13.
+**Tell the user the cost before creating anything.** With no traffic at all, one small task behind a load balancer is about $36 a month (0.25 vCPU, 0.5 GB) and about $63 with 1 vCPU and 2 GB, in two zones. Each further zone adds about $4, and Express Mode uses every default zone unless you give it two subnets. Private subnets add about $33 for each NAT gateway. A worker without a load balancer is about $13.
 
 Don't suggest App Runner (closed to new customers since April 2026) or the Copilot CLI (support ended June 2026).
 

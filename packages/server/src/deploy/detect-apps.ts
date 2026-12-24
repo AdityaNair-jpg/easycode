@@ -40,6 +40,9 @@ export type PackageJson = {
   bin?: unknown;
   main?: string;
   exports?: unknown;
+  types?: string;
+  files?: string[];
+  publishConfig?: unknown;
   scripts?: Record<string, string>;
   workspaces?: unknown;
   dependencies?: Record<string, string>;
@@ -283,7 +286,16 @@ function classifyNodeApp(
     return { kind: "static-site", framework: "Vite" };
   }
 
-  if (manifest.main || manifest.exports) return { kind: "library", framework: "Library" };
+  const isStarted = Boolean(manifest.scripts?.start);
+  if (!isStarted && (manifest.exports || manifest.types || manifest.files || manifest.publishConfig)) {
+    return { kind: "library", framework: "Library" };
+  }
+  if (NEED_PACKAGES.backgroundWork.some((name) => name in (manifest.dependencies ?? {}))) {
+    return { kind: "worker", framework: "Node.js worker" };
+  }
+  if (files.some((path) => /(^|\/)index\.html$/.test(path))) return { kind: "static-site", framework: "Static site" };
+  // `npm init` writes main: "index.js" into every project
+  if (!isStarted && manifest.main && manifest.main !== "index.js") return { kind: "library", framework: "Library" };
   return { kind: "unknown", framework: "Node.js project" };
 };
 

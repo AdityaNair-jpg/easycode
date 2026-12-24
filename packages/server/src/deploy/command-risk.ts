@@ -142,6 +142,11 @@ const RULES: Record<string, Rule> = {
     forbidden: /^(--output|-O|--ext-diff|--textconv|--exec-path|--open-files-in-pager)(=|$)/,
   },
   cdk: { allowed: ["synth", "diff", "ls", "list", "doctor"] },
+  ls: {},
+  pwd: {},
+  echo: {},
+  which: {},
+  cd: {},
 };
 
 // Filters that can only be given the output of the command before them

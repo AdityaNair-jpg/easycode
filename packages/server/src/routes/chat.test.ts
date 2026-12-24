@@ -202,3 +202,9 @@ describe("deploy mode", () => {
   }, 20_000);
 });
 
+test("build mode is unchanged: bash without approval, and no analysis", async () => {
+  const events = await send(newSession(), [{ tool: "bash", input: { command: "echo hi", timeout: 5000 } }], { mode: "BUILD" });
+  expect(resultOf(events, "bash")).toContain("hi");
+  expect(resultOf(events, "analyzeProject")).toBeUndefined();
+  expect(prompts.at(-1)).toContain("the bash tool works");
+}, 20_000);

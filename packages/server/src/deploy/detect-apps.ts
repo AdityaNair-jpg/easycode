@@ -125,6 +125,14 @@ const OTHER_RUNTIMES: OtherRuntime[] = [
       { pattern: /^rocket\b/m, name: "Rocket", kind: "server" },
     ],
   },
+  {
+    manifest: /(^|\/)Gemfile$/,
+    runtime: "Ruby",
+    frameworks: [
+      { pattern: /gem ["']rails["']/, name: "Rails", kind: "server" },
+      { pattern: /gem ["']sinatra["']/, name: "Sinatra", kind: "server" },
+    ],
+  },
 ];
 
 // Code that starts a server without a framework

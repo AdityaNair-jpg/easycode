@@ -41,6 +41,7 @@ const SECRET_CONTENT: { label: string; pattern: RegExp }[] = [
   { label: "a Slack token", pattern: /\bxox[abeoprs]-[A-Za-z0-9-]{10,}/ },
   { label: "a Google API key", pattern: /\bAIza[0-9A-Za-z_-]{35}\b/ },
   { label: "an OpenAI or Anthropic key", pattern: /\bsk-(proj-|ant-)?[A-Za-z0-9_-]{32,}/ },
+  { label: "a database URL with a password", pattern: /\b(postgres(ql)?|mysql|mongodb(\+srv)?|rediss?):\/\/[^\s:/@"'`]*:[^\s@"'`${}<>*]{4,}@(?!(localhost|127\.0\.0\.1|host|db|postgres|mysql|mongo|redis)([:\/\s"'`]|$))/i },
 ];
 
 export function findSecretInContent(content: string): string | null {

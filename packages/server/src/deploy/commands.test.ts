@@ -62,5 +62,14 @@ describe("commands", () => {
     expect(report!.output.length).toBeLessThan(17_000);
   }, 30_000);
 
+  test("don't see easyCode's own variables", () => {
+    const env = deployEnvironment({ DATABASE_URL: "easycode's", CLERK_SECRET_KEY: "x", HOME: "/home/me" });
+    expect(env.HOME).toBe("/home/me");
+    // Only checkable where easyCode has a .env
+    if (process.env.CLERK_SECRET_KEY) {
+      expect(env.DATABASE_URL).toBeUndefined();
+      expect(env.CLERK_SECRET_KEY).toBeUndefined();
+    }
+  });
 });
 

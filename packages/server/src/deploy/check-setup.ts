@@ -49,11 +49,17 @@ async function checkAws(cwd: string): Promise<string> {
   return `signed in to account ${caller.Account} as ${caller.Arn}, region ${firstLine(region.stdout) || "not set"}${available}`;
 };
 
+async function checkDocker(cwd: string): Promise<string> {
+  const server = await runProgram(["docker", "version", "--format", "{{.Server.Version}}"], { cwd });
+  return server.ok ? "running" : "installed but not running (the user starts Docker)";
+};
+
 const TOOLS: { name: string; versionArgs: string[]; account?: (cwd: string) => Promise<string> }[] = [
   { name: "vercel", versionArgs: ["--version"], account: checkVercel },
   { name: "aws", versionArgs: ["--version"], account: checkAws },
   { name: "terraform", versionArgs: ["version"] },
   { name: "tofu", versionArgs: ["version"] },
+  { name: "docker", versionArgs: ["--version"], account: checkDocker },
 ];
 
 export async function checkSetup(cwd: string): Promise<Record<string, ToolSetup>> {

@@ -1,6 +1,6 @@
 import { runProgram } from "./run-program";
 
-export const MONITORED_SERVICES = ["vercel", "ecs", "http"] as const;
+export const MONITORED_SERVICES = ["vercel", "ecs", "cloudformation", "http"] as const;
 
 export type MonitorRequest = {
   service: (typeof MONITORED_SERVICES)[number];
@@ -91,6 +91,28 @@ async function checkEcs(target: string, run: Run): Promise<MonitorState> {
   return { state: ECS_FAILED.includes(latest.status) ? "failed" : "in_progress", detail };
 };
 
+const STACK_SUCCEEDED = ["CREATE_COMPLETE", "UPDATE_COMPLETE", "IMPORT_COMPLETE", "DELETE_COMPLETE"];
+
+async function checkCloudFormation(target: string, run: Run): Promise<MonitorState> {
+  const result = await run([
+    "aws", "cloudformation", "describe-stacks", "--stack-name", target,
+    "--query", "Stacks[0].[StackStatus,StackStatusReason]", "--output", "json",
+  ]);
+  if (!result.ok) return { state: "unknown", detail: tail(result.stderr) };
+
+  const [status, reason] = parseJson<[string, string | null]>(result.stdout) ?? ["", null];
+  const detail = `${status}${reason ? `: ${reason}` : ""}`;
+  if (STACK_SUCCEEDED.includes(status)) return { state: "succeeded", detail };
+  if (status.endsWith("_IN_PROGRESS")) return { state: "in_progress", detail };
+
+  const events = await run([
+    "aws", "cloudformation", "describe-stack-events", "--stack-name", target, "--max-items", "50",
+    "--query", "StackEvents[?contains(ResourceStatus, 'FAILED')].[LogicalResourceId,ResourceStatusReason]",
+    "--output", "text",
+  ]);
+  return { state: "failed", detail: `${detail}\n${tail(events.stdout)}` };
+};
+
 async function checkHttp(target: string, signal?: AbortSignal): Promise<MonitorState> {
   const started = performance.now();
   try {
@@ -145,7 +167,7 @@ export async function monitorDeployment(
       current = await checkHttp(target, signal);
       successes = current.state === "succeeded" ? successes + 1 : 0;
     } else {
-      const check = { vercel: checkVercel, ecs: checkEcs }[service];
+      const check = { vercel: checkVercel, ecs: checkEcs, cloudformation: checkCloudFormation }[service];
       current = await check(target, run);
     }
 

@@ -100,6 +100,7 @@ const AWS_READS: Record<string, RegExp> = {
   "logs": /^(tail|describe-log-(groups|streams)|filter-log-events|get-log-events)$/,
   "cloudwatch": /^(describe-alarms|get-metric-(statistics|data)|list-metrics)$/,
   "acm": /^(list-certificates|describe-certificate|wait)$/,
+  "route53": /^(list-(hosted-zones|hosted-zones-by-name|resource-record-sets)|get-(hosted-zone|change)|wait)$/,
 };
 
 const RULES: Record<string, Rule> = {

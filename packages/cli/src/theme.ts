@@ -133,6 +133,7 @@ export const THEMES: Theme[] = [
     colors: {
       primary: "#F472B6",
       planMode: "#A855F7",
+      deployMode: "#FACC15",
       selection: "#E879F9",
       thinking: "#A855F7",
       success: "#4ADE80",
@@ -167,6 +168,7 @@ export const THEMES: Theme[] = [
     colors: {
       primary: "#E86ACA",
       planMode: "#5ED4E8",
+      deployMode: "#F5C542",
       selection: "#D48EE0",
       thinking: "#5ED4E8",
       success: "#4ED89C",
@@ -184,6 +186,7 @@ export const THEMES: Theme[] = [
     colors: {
       primary: "#00E5A0",
       planMode: "#D946EF",
+      deployMode: "#FACC15",
       selection: "#2DD4BF",
       thinking: "#D946EF",
       success: "#4ADE80",

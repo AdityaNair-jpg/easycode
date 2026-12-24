@@ -88,6 +88,16 @@ function ChatMessage(
   );
 };
 
+// Deploy commands outlive an interrupted reply (see the server's commands.ts)
+function hasRunningCommand(parts: ClientMessagePart[]): boolean {
+  return parts.some(
+    (part) =>
+      part.type === "tool-call" &&
+      part.status === "calling" &&
+      ["runCommand", "checkCommand"].includes(part.name),
+  );
+};
+
 function SessionChat({ session }: { session: SessionData }) {
   const [initialMessages] = useState(() => mapDbMessages(session.messages));
   const { mode, model } = usePromptConfig();
@@ -111,6 +121,12 @@ function SessionChat({ session }: { session: SessionData }) {
   useKeyboard((key) => {
     if (key.name === "escape" && isTopLayer("base") && streaming.status === "streaming") {
       key.preventDefault();
+      if (hasRunningCommand(streaming.parts)) {
+        toast.show({
+          message: "The command keeps running, because stopping a deployment halfway can break it. Ask easyCode to check on it or stop it.",
+          duration: 8000,
+        });
+      }
       interrupt();
     }
   });

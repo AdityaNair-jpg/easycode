@@ -18,6 +18,8 @@ const NON_INTERACTIVE_ENV = {
   GH_PROMPT_DISABLED: "1",
   TF_INPUT: "0",
   TF_IN_AUTOMATION: "1",
+  // Git Bash turns arguments like /health into C:/Program Files/Git/health
+  MSYS_NO_PATHCONV: "1",
 };
 
 // The server loads easyCode's own .env, and most tools let a variable that is

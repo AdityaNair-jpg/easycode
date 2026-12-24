@@ -147,6 +147,8 @@ const RULES: Record<string, Rule> = {
   echo: {},
   which: {},
   cd: {},
+  node: { check: (args) => args.length === 1 && /^(--version|-v)$/.test(args[0]!) },
+  python: { check: (args) => args.length === 1 && /^(--version|-V)$/.test(args[0]!) },
 };
 
 // Filters that can only be given the output of the command before them

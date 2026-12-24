@@ -208,6 +208,7 @@ async function streamAIResponse(
     return [
       `[Project analysis, run just now:\n${analysis}]`,
       shellNote,
+      ...getRunningCommandsNote(sessionId),
     ];
   };
 

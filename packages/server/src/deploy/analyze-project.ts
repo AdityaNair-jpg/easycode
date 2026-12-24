@@ -58,6 +58,8 @@ const VARIABLE_USES = [
   /\bprocess\.env\[["']([A-Z][A-Z0-9_]*)["']\]/g,
   /\bimport\.meta\.env\.([A-Z][A-Z0-9_]*)\b/g,
   /\bBun\.env\.([A-Z][A-Z0-9_]*)\b/g,
+  /\bos\.environ(?:\.get\(|\[)\s*["']([A-Z][A-Z0-9_]*)["']/g,
+  /\bos\.getenv\(\s*["']([A-Z][A-Z0-9_]*)["']/g,
 ];
 
 // Set by the platform or the tools, so nobody has to provide them

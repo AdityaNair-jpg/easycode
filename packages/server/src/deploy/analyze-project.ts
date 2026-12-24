@@ -44,6 +44,11 @@ const SETUP_FILES: [pattern: RegExp, label: string][] = [
   [/(^|\/)sst\.config\.ts$/, "SST"],
   [/(^|\/)serverless\.(ya?ml|ts|json)$/, "Serverless Framework"],
   [/(^|\/)(amplify\.(ya?ml|jsonc))$/, "AWS Amplify"],
+  [/(^|\/)netlify\.toml$/, "Netlify"],
+  [/(^|\/)fly\.toml$/, "Fly.io"],
+  [/(^|\/)render\.ya?ml$/, "Render"],
+  [/(^|\/)railway\.(json|toml)$/, "Railway"],
+  [/(^|\/)wrangler\.(toml|jsonc?)$/, "Cloudflare Workers"],
 ];
 
 const VARIABLE_USES = [

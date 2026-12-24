@@ -143,6 +143,9 @@ function SessionChat({ session }: { session: SessionData }) {
         variant: "error",
         message: error instanceof Error ? error.message : "Failed to send your answer",
       });
+      // The server takes the end of the reply as a "no", so refusing always
+      // works, even when answers don't get through
+      if (!approved) interrupt();
       return false;
     }
   };

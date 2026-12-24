@@ -137,6 +137,10 @@ const RULES: Record<string, Rule> = {
     ],
     forbidden: /^(--show-token|-t|--web|-w)(=|$)/,
   },
+  git: {
+    allowed: ["status", "log", "diff", "show", "rev-parse", "ls-files", "remote -v", "remote get-url", "branch --show-current", "branch --list", "branch -a", "branch -vv"],
+    forbidden: /^(--output|-O|--ext-diff|--textconv|--exec-path|--open-files-in-pager)(=|$)/,
+  },
 };
 
 // Filters that can only be given the output of the command before them

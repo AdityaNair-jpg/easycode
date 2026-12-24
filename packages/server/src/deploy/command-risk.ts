@@ -189,7 +189,7 @@ const RULES: Record<string, Rule> = {
     // Not `env ls`: it shows the start of each value next to its name
     allowed: [
       "whoami", "ls", "list", "inspect", "logs", "project ls", "project list",
-      "project inspect", "domains ls", "domains inspect", "teams ls", "target ls", "deploy wait",
+      "project inspect", "domains ls", "domains inspect", "teams ls", "target ls",
     ],
     forbidden: /^(--token|-t|--api|-A|--global-config|-Q|--local-config)(=|$)/,
   },

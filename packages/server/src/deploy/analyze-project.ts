@@ -39,6 +39,10 @@ const SETUP_FILES: [pattern: RegExp, label: string][] = [
   [/(^|\/)(Dockerfile|Containerfile)(\.\w+)?$/, "Dockerfile"],
   [/(^|\/)(docker-)?compose(\.\w+)?\.ya?ml$/, "Docker Compose"],
   [/\.tf$/, "Terraform"],
+  [/(^|\/)cdk\.json$/, "AWS CDK"],
+  [/(^|\/)samconfig\.toml$/, "AWS SAM"],
+  [/(^|\/)sst\.config\.ts$/, "SST"],
+  [/(^|\/)serverless\.(ya?ml|ts|json)$/, "Serverless Framework"],
 ];
 
 const VARIABLE_USES = [

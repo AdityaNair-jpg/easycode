@@ -66,6 +66,24 @@ describe("recognises", () => {
     expect(app.recommendations).toEqual([]);
   });
 
+  test("each app of a monorepo, but not its root", async () => {
+    const { apps } = await analyzeProject(await project({
+      "package.json": { workspaces: ["apps/*"], devDependencies: { turbo: "2" } },
+      "apps/web/package.json": { dependencies: { next: "16" } },
+      "apps/api/package.json": { dependencies: { fastify: "5" } },
+      "apps/api/src/index.ts": "",
+    }));
+    expect(apps.map(({ path, framework }) => [path, framework])).toEqual([
+      ["apps/api", "Fastify"],
+      ["apps/web", "Next.js"],
+    ]);
+  });
+
+  test("nothing in an empty folder", async () => {
+    const analysis = await analyzeProject(await project({}));
+    expect(analysis.apps).toEqual([]);
+    expect(formatAnalysis(analysis)).toContain("No deployable app was recognised");
+  });
 });
 
   const server = (dependencies: Record<string, string>) =>

@@ -60,6 +60,16 @@ const SECRET_CONTENT: { label: string; pattern: RegExp }[] = [
   { label: "a database URL with a password", pattern: /\b(postgres(ql)?|mysql|mongodb(\+srv)?|rediss?):\/\/[^\s:/@"'`]*:[^\s@"'`${}<>*]{4,}@(?!(localhost|127\.0\.0\.1|host|db|postgres|mysql|mongo|redis)([:\/\s"'`]|$))/i },
 ];
 
+const URL_PASSWORD = /(\b[a-z][a-z0-9+.-]*:\/\/[^\s:/@"'`]*:)[^\s/@"'`]+(?=@)/gi;
+
+// For text on its way to the model, such as the output of a command
+export function hideSecrets(text: string): string {
+  return SECRET_CONTENT.reduce(
+    (hidden, { label, pattern }) => hidden.replace(new RegExp(pattern, `${pattern.flags}g`), `[hidden: ${label}]`),
+    text.replace(URL_PASSWORD, "$1[hidden]"),
+  );
+};
+
 export function findSecretInContent(content: string): string | null {
   return SECRET_CONTENT.find(({ pattern }) => pattern.test(content))?.label ?? null;
 };

@@ -3,6 +3,7 @@ import { existsSync } from "node:fs";
 import { resolveShell } from "../lib/shell";
 import { deployEnvironment } from "./environment";
 import { endProcessTree } from "./run-program";
+import { hideSecrets } from "./secret-files";
 
 // Deployments can outlast a reply, and killing `terraform apply` halfway
 // leaves a locked state and untracked resources. So a command is never killed
@@ -125,7 +126,7 @@ function findCommand(sessionId: string, id: string): TrackedCommand | null {
 
 function describe(entry: TrackedCommand): CommandReport {
   const hidden = entry.dropped + Math.max(0, entry.output.length - MAX_REPORTED_OUTPUT);
-  const output = entry.output.slice(-MAX_REPORTED_OUTPUT);
+  const output = hideSecrets(entry.output).slice(-MAX_REPORTED_OUTPUT);
 
   return {
     id: entry.id,

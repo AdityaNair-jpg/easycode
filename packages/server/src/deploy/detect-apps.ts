@@ -190,6 +190,10 @@ const DATABASE_PACKAGES: Record<string, string[]> = {
   SQLite: ["better-sqlite3", "sqlite3"],
 };
 
+const PRISMA_PROVIDERS: Record<string, string> = {
+  postgresql: "PostgreSQL", postgres: "PostgreSQL", mysql: "MySQL", mongodb: "MongoDB", sqlite: "SQLite",
+};
+
 const NOT_AN_APP = /(^|\/)(tests?|__tests__|fixtures?|examples?|templates?|e2e|mocks?|__mocks__)(\/|$)/i;
 const MAX_APPS = 20;
 
@@ -231,6 +235,11 @@ function findDatabases(hasPackage: (name: string) => boolean, sources: SourceFil
   const databases = new Set<string>();
   for (const [database, packages] of Object.entries(DATABASE_PACKAGES)) {
     if (packages.some(hasPackage)) databases.add(database);
+  }
+  for (const { path, content } of sources) {
+    if (!path.endsWith(".prisma")) continue;
+    const provider = content.match(/datasource\s+\w+\s*\{[^}]*provider\s*=\s*"(\w+)"/)?.[1];
+    if (provider && PRISMA_PROVIDERS[provider]) databases.add(PRISMA_PROVIDERS[provider]);
   }
   return [...databases].sort();
 };

@@ -7,7 +7,8 @@ import type { ApprovalRisk } from "@easycode/shared";
 
 export type Assessment =
   | { risk: "safe" }
-  | { risk: ApprovalRisk };
+  | { risk: ApprovalRisk }
+  | { risk: "refused"; why: string };
 
 type Segment = { words: string[]; readsPipe: boolean };
 
@@ -252,10 +253,16 @@ const DESTRUCTIVE = [
   /\bgh\b.*\bdelete\b/,
 ];
 
+const COMMITS = /(^|[\s;&|(])git\s+(-\S+\s+(\S+\s+)?)*commit\b/;
+
 export function assessCommand(
   command: string,
   deployingScripts: ReadonlySet<string> = new Set(),
 ): Assessment {
+  if (COMMITS.test(command)) {
+    return { risk: "refused", why: "Use commitChanges to commit, so the commit credits easyCode and leaves out secrets." };
+  }
+
   const segments = parseCommand(command);
   if (segments?.length && segments.every((segment) => isSafeSegment(segment, deployingScripts))) {
     return { risk: "safe" };

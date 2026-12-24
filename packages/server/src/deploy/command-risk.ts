@@ -154,6 +154,15 @@ const RULES: Record<string, Rule> = {
   tsc: {},
 };
 
+const TERRAFORM: Rule = {
+  allowed: [
+    "version", "fmt", "validate", "init", "plan", "providers", "graph",
+    "workspace list", "workspace show", "state list", "output", "show",
+  ],
+  // -json and -raw print sensitive values that are otherwise masked
+  forbidden: /^--?(json|raw|migrate-state|force-copy|from-module|plugin-dir)(=|$)/,
+};
+
 // Filters that can only be given the output of the command before them
 const PIPE_FILTERS: Record<string, (args: string[]) => boolean> = {
   head: (args) => args.every((arg) => /^(-n|-c|-?\d+|-[nc]\d+)$/.test(arg)),
@@ -202,6 +211,10 @@ function isSafeSegment({ words, readsPipe }: Segment, deployingScripts: Readonly
   // Nothing else here needs input, so being piped into is unexpected
   if (readsPipe) return false;
 
+  if (program === "terraform" || program === "tofu") {
+    const own = args[0]?.startsWith("-chdir=") ? args.slice(1) : args;
+    return isAllowedByRule(TERRAFORM, own);
+  }
   return Object.hasOwn(RULES, program) && isAllowedByRule(RULES[program]!, args);
 };
 

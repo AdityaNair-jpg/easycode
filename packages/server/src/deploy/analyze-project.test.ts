@@ -3,6 +3,7 @@ import { mkdir, mkdtemp, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { analyzeProject, formatAnalysis } from "./analyze-project";
+import { findDeployingScripts } from "./package-scripts";
 
 const folders: string[] = [];
 
@@ -118,3 +119,11 @@ test("reports variable names and never their values", async () => {
   expect(JSON.stringify(analysis) + formatAnalysis(analysis)).not.toContain("hunter2");
 });
 
+test("finds scripts that deploy, also through other scripts and hooks", async () => {
+  const root = await project({
+    "package.json": {
+      scripts: { build: "tsc", postbuild: "npm run ship", ship: "vercel deploy --prod", test: "vitest", lint: "eslint ." },
+    },
+  });
+  expect([...(await findDeployingScripts(root))].sort()).toEqual(["build", "postbuild", "ship"]);
+});

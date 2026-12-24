@@ -1,0 +1,167 @@
+import type { ApprovalRisk } from "@easycode/shared";
+
+// Decides which commands run without asking. Only commands recognised as
+// reading or building pass; everything else goes to the user, including
+// anything this file doesn't understand. It stops an agent from acting too
+// early. It is not a sandbox: a build still runs the project's own code.
+
+export type Assessment =
+  | { risk: "safe" }
+  | { risk: ApprovalRisk };
+
+type Segment = { words: string[]; readsPipe: boolean };
+
+const HARMLESS_REDIRECT = /^(2>&1|(?:[12&]?>)\s*\/dev\/null)(?=[\s;|&]|$)/;
+
+// Splits a command line into the simple commands bash would run. Returns null
+// for syntax whose effect can't be read off the text: substitutions,
+// variables, globs, braces, redirects to files, background jobs.
+function parseCommand(command: string): Segment[] | null {
+  const segments: Segment[] = [];
+  let words: string[] = [];
+  let word = "";
+  let inWord = false;
+  let readsPipe = false;
+
+  const endWord = () => {
+    if (inWord) words.push(word);
+    word = "";
+    inWord = false;
+  };
+  const endSegment = (nextReadsPipe: boolean) => {
+    endWord();
+    if (words.length > 0) segments.push({ words, readsPipe });
+    words = [];
+    readsPipe = nextReadsPipe;
+  };
+
+  for (let i = 0; i < command.length; i++) {
+    const character = command[i]!;
+    const rest = command.slice(i);
+
+    if (character === "'") {
+      const end = command.indexOf("'", i + 1);
+      if (end === -1) return null;
+      word += command.slice(i + 1, end);
+      inWord = true;
+      i = end;
+    } else if (character === '"') {
+      const end = command.indexOf('"', i + 1);
+      if (end === -1) return null;
+      const quoted = command.slice(i + 1, end);
+      if (/[$`\\]/.test(quoted)) return null;
+      word += quoted;
+      inWord = true;
+      i = end;
+    } else if (!inWord && HARMLESS_REDIRECT.test(rest)) {
+      i += rest.match(HARMLESS_REDIRECT)![0].length - 1;
+    } else if (character === " " || character === "\t") {
+      endWord();
+    } else if (character === "\n" || character === ";") {
+      endSegment(false);
+    } else if (rest.startsWith("&&") || rest.startsWith("||")) {
+      endSegment(false);
+      i++;
+    } else if (character === "|") {
+      if (command[i + 1] === "&") return null;
+      endSegment(true);
+    } else if (/[$`\\*?[\]{}()<>&#!~\r]/.test(character) || character < " ") {
+      return null;
+    } else {
+      word += character;
+      inWord = true;
+    }
+  }
+  endSegment(false);
+  return segments;
+};
+
+type Rule = {
+  // Options before the subcommand: true when they take a value
+  globals?: Record<string, boolean>;
+  // Subcommands that only read or build, as space-separated words
+  allowed?: string[];
+  // Options that turn an allowed command into something else
+  forbidden?: RegExp;
+  check?: (args: string[]) => boolean;
+};
+
+const RULES: Record<string, Rule> = {
+  vercel: {
+    globals: { "--cwd": true, "--scope": true, "-S": true, "--team": true, "-T": true, "--no-color": false, "--non-interactive": false },
+    allowed: [
+      "whoami", "ls", "list", "inspect", "logs", "env ls", "env list", "project ls", "project list",
+      "project inspect", "domains ls", "domains inspect", "teams ls", "target ls", "deploy wait",
+    ],
+    forbidden: /^(--token|-t|--api|-A|--global-config|-Q|--local-config)(=|$)/,
+    // `env ls --json` prints the values themselves
+    check: (args) => !(args.includes("env") && args.some((arg) => /^(--json|--format|-F)(=|$)/.test(arg))),
+  },
+};
+
+// Filters that can only be given the output of the command before them
+const PIPE_FILTERS: Record<string, (args: string[]) => boolean> = {
+  head: (args) => args.every((arg) => /^(-n|-c|-?\d+|-[nc]\d+)$/.test(arg)),
+  tail: (args) => args.every((arg) => /^(-n|-c|-?\d+|-[nc]\d+)$/.test(arg)),
+  wc: (args) => args.every((arg) => /^-[lwc]+$/.test(arg)),
+  sort: (args) => args.every((arg) => /^-[rnu]+$/.test(arg)),
+  uniq: (args) => args.every((arg) => /^-[cdu]+$/.test(arg)),
+  grep: (args) => {
+    const patterns = args.filter((arg) => !arg.startsWith("-"));
+    return patterns.length === 1 && args.every((arg) => !arg.startsWith("-") || /^-[ivEFnco]+$/.test(arg));
+  },
+};
+
+const SAFE_ASSIGNMENT = /^(AWS_PROFILE|AWS_REGION|AWS_DEFAULT_REGION|AWS_PAGER|NODE_ENV|CI|TF_WORKSPACE|TF_IN_AUTOMATION)=/;
+
+// Drops the options in front of the subcommand. Returns null at one it
+// doesn't know, since the word after it could be a value or the subcommand.
+function skipGlobals(args: string[], globals: Record<string, boolean>): string[] | null {
+  let index = 0;
+  while (index < args.length && args[index]!.startsWith("-")) {
+    const [name, value] = args[index]!.split("=", 2);
+    const takesValue = globals[name!];
+    if (takesValue === undefined) return null;
+    index += takesValue && value === undefined ? 2 : 1;
+  }
+  return args.slice(index);
+};
+
+function isAllowedByRule(rule: Rule, args: string[]): boolean {
+  if (args.length === 1 && /^(--version|--help)$/.test(args[0]!)) return true;
+  if (rule.forbidden && args.some((arg) => rule.forbidden!.test(arg))) return false;
+
+  const own = skipGlobals(args, rule.globals ?? {});
+  if (!own) return !rule.allowed && !rule.check && !rule.globals;
+  if (rule.check && !rule.check(own)) return false;
+  return !rule.allowed || rule.allowed.some((allowed) => allowed.split(" ").every((part, i) => own[i] === part));
+};
+
+function isSafeSegment({ words, readsPipe }: Segment, deployingScripts: ReadonlySet<string>): boolean {
+  const start = words.findIndex((word) => !/^\w+=/.test(word));
+  if (start === -1 || !words.slice(0, start).every((word) => SAFE_ASSIGNMENT.test(word))) return false;
+
+  const [program = "", ...args] = words.slice(start);
+  const filter = Object.hasOwn(PIPE_FILTERS, program) ? PIPE_FILTERS[program] : undefined;
+  if (filter) return readsPipe && filter(args);
+  // Nothing else here needs input, so being piped into is unexpected
+  if (readsPipe) return false;
+
+  return Object.hasOwn(RULES, program) && isAllowedByRule(RULES[program]!, args);
+};
+
+const DESTRUCTIVE = [
+  /\b(terraform|tofu|cdk|sam|sst|pulumi)\b.*\b(destroy|delete|remove|rm|down)\b/,
+  /\b(terraform|tofu)\b.*(-destroy\b|\bforce-unlock\b|\bstate\s+(rm|push|mv)\b)/,
+];
+
+export function assessCommand(
+  command: string,
+  deployingScripts: ReadonlySet<string> = new Set(),
+): Assessment {
+  const segments = parseCommand(command);
+  if (segments?.length && segments.every((segment) => isSafeSegment(segment, deployingScripts))) {
+    return { risk: "safe" };
+  }
+  return { risk: DESTRUCTIVE.some((pattern) => pattern.test(command)) ? "destructive" : "change" };
+};

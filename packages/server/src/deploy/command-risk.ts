@@ -381,6 +381,7 @@ const DESTRUCTIVE = [
   /\b(drop|truncate)\s+(table|database|schema)\b/i,
   /\b(migrate|db)\s+reset\b/,
   /\bgh\b.*\bdelete\b/,
+  /(-X|--request|--method)[=\s]*["']?DELETE\b/i,
 ];
 
 const COMMITS = /(^|[\s;&|(])git\s+(-\S+\s+(\S+\s+)?)*commit\b/;

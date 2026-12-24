@@ -1,7 +1,7 @@
 export type ThemeColors = {
   primary: string;
   planMode: string;
-  deployMode?: string;
+  deployMode: string;
   selection: string;
   thinking: string;
   success: string;

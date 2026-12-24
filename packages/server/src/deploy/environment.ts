@@ -15,6 +15,8 @@ const NON_INTERACTIVE_ENV = {
   PAGER: "cat",
   GIT_PAGER: "cat",
   GIT_TERMINAL_PROMPT: "0",
+  // Looking at the repository shouldn't lock it for the user
+  GIT_OPTIONAL_LOCKS: "0",
   GH_PROMPT_DISABLED: "1",
   TF_INPUT: "0",
   TF_IN_AUTOMATION: "1",

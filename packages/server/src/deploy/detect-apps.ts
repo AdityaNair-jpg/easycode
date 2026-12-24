@@ -20,6 +20,7 @@ export type AppNeeds = {
   localDisk?: string;
   heavyRuntime?: string;
   childProcesses?: string;
+  longResponses?: string;
 };
 
 export type DetectedApp = {
@@ -172,6 +173,7 @@ const NEED_PACKAGES: Record<keyof AppNeeds, string[]> = {
     "torch", "tensorflow", "transformers", "opencv-python",
   ],
   childProcesses: [],
+  longResponses: ["ai", "openai", "@anthropic-ai/sdk", "anthropic", "langchain"],
 };
 
 const NEED_CODE: Partial<Record<keyof AppNeeds, { pattern: RegExp; evidence: string }>> = {

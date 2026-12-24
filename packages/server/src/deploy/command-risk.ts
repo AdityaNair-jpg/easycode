@@ -92,6 +92,7 @@ const AWS_READS: Record<string, RegExp> = {
   "ecr": /^(describe-.+|list-images|wait)$/,
   "elbv2": /^(describe-.+|wait)$/,
   "cloudformation": /^(describe-(stacks|stack-events|stack-resources?|change-set)|list-.+|validate-template|wait)$/,
+  "cloudfront": /^(get-(distribution|invalidation)|list-(distributions|invalidations)|wait)$/,
 };
 
 const RULES: Record<string, Rule> = {

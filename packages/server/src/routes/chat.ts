@@ -373,6 +373,9 @@ async function streamAIResponse(
     await stream.writeSSE({ event: "error", data: JSON.stringify(errorEvent) });
   } finally {
     clearInterval(keepAlive);
+    // A reply that ended with an error can leave a question open, and a late
+    // yes to it must not start the command
+    abortController.abort();
   }
 };
 

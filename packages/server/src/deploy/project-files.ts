@@ -28,9 +28,29 @@ async function listWithGit(cwd: string): Promise<string[] | null> {
   }
 };
 
+async function listByWalking(cwd: string): Promise<string[]> {
+  const paths: string[] = [];
+  const queue = [""];
+
+  while (queue.length > 0 && paths.length <= MAX_FILES) {
+    const directory = queue.shift()!;
+    const entries = await readdir(join(cwd, directory), { withFileTypes: true }).catch(() => []);
+    for (const entry of entries) {
+      const path = directory ? `${directory}/${entry.name}` : entry.name;
+      if (entry.isDirectory()) {
+        if (!SKIPPED_DIRECTORIES.has(entry.name)) queue.push(path);
+      } else if (entry.isFile()) {
+        paths.push(path);
+      }
+    }
+  }
+  return paths;
+};
+
 // Leaves out dependencies, build output and anything git ignores
 export async function listProjectPaths(cwd: string): Promise<string[]> {
-  return ((await listWithGit(cwd)) ?? []).filter(
+  const fromGit = await listWithGit(cwd);
+  return (fromGit?.length ? fromGit : await listByWalking(cwd)).filter(
     (path) => !path.split("/").slice(0, -1).some((part) => SKIPPED_DIRECTORIES.has(part)),
   );
 };

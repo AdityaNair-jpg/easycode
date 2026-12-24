@@ -1,0 +1,27 @@
+import { posix, win32 } from "node:path";
+
+const TEMPLATE_SUFFIX = /\.(example|sample|template|dist)$/i;
+
+const SECRET_NAMES = [
+  /^\.env(\..+)?$/i,
+  /\.env$/i,
+  /\.tfstate(\..+)?$/i,
+  /\.(pem|key|p12|pfx|jks|keystore)$/i,
+  /^id_(rsa|dsa|ecdsa|ed25519)$/i,
+  /^(credentials|\.netrc|\.pypirc)$/i,
+  /^(credentials|service[-_]?account.*|.*[-_]credentials)\.json$/i,
+];
+
+function fileName(path: string): string {
+  return posix.basename(win32.basename(path));
+};
+
+// Files whose contents should never reach the model provider or a commit
+export function isSecretFile(path: string): boolean {
+  const name = fileName(path);
+  if (TEMPLATE_SUFFIX.test(name)) return false;
+  // `vercel pull` stores the project's environment variables in .vercel
+  if (/(^|[\\/])\.vercel[\\/]/.test(path)) return true;
+  return SECRET_NAMES.some((pattern) => pattern.test(name));
+};
+

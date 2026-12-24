@@ -17,6 +17,7 @@ export type AppKind =
 export type AppNeeds = {
   websockets?: string;
   backgroundWork?: string;
+  localDisk?: string;
 };
 
 export type DetectedApp = {
@@ -163,10 +164,12 @@ const NEED_PACKAGES: Record<keyof AppNeeds, string[]> = {
     "bullmq", "bull", "bee-queue", "agenda", "node-cron", "cron", "croner", "node-schedule", "pg-boss",
     "celery", "rq", "dramatiq", "apscheduler", "sidekiq", "discord.js", "telegraf",
   ],
+  localDisk: ["better-sqlite3", "sqlite3", "multer", "lowdb", "nedb"],
 };
 
 const NEED_CODE: Partial<Record<keyof AppNeeds, { pattern: RegExp; evidence: string }>> = {
   websockets: { pattern: /\bnew WebSocketServer\s*\(|Bun\.serve\s*\([\s\S]{0,2000}?\bwebsocket\s*:|@\w+\.websocket\s*\(/, evidence: "opens a WebSocket server" },
+  localDisk: { pattern: /from\s+["'](bun|node):sqlite["']|provider\s*=\s*"sqlite"|django\.db\.backends\.sqlite3/, evidence: "uses SQLite" },
 };
 
 const DATABASE_PACKAGES: Record<string, string[]> = {

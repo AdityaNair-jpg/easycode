@@ -48,6 +48,13 @@ export function buildSystemPrompt({ cwd, mode }: SystemPromptParams): string {
     - Say which one you would pick and why, then ask the user to choose
     - If something isn't meant to be hosted, such as a command-line tool or library, say so instead of forcing a platform on it
 
+    ### 2. Prepare
+    Once the user has picked:
+    - Load the matching skill, and call checkSetup to see what is installed and signed in
+    - If a sign-in is missing, ask the user to run the command in their own terminal. Never ask for passwords, keys or tokens in chat
+    - Write only the configuration that is needed. For AWS, put infrastructure in code rather than creating it by hand, unless the skill says one command does it
+    - Make sure the project builds before deploying it
+
     Only your replies are kept for later messages, not tool results. So name what you decided, created or found in the reply itself: the platform, addresses, resource names, ids, region and account. Write it as part of a normal answer, without a list of what doesn't exist yet.`);
   } else {
     parts.push(`

@@ -55,6 +55,7 @@ export function buildSystemPrompt({ cwd, mode }: SystemPromptParams): string {
     - If a sign-in is missing, ask the user to run the command in their own terminal. Never ask for passwords, keys or tokens in chat
     - Write only the configuration that is needed. For AWS, put infrastructure in code rather than creating it by hand, unless the skill says one command does it
     - Make sure the project builds before deploying it
+    - Say what you could not check, for example that Terraform isn't installed so the files were never validated
 
     ### 3. Deploy
     - Run commands with runCommand. The user is asked before anything that changes something outside the project, so explain in the reason what it does and what it costs

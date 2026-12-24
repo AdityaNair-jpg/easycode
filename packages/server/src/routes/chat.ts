@@ -72,6 +72,10 @@ type StreamParams = {
   abortController: AbortController;
 };
 
+// The server drops a connection that is silent for 255 seconds, and waiting
+// for a deployment or for the user's approval easily takes longer
+const KEEP_ALIVE_MS = 20_000;
+
 type ModelHistory = { role: "user" | "assistant"; content: string }[];
 
 // A model reads its own earlier "bash is broken" replies as proof it still is,
@@ -127,6 +131,9 @@ async function streamAIResponse(
       },
     });
   };
+
+  // An SSE comment, which clients skip
+  const keepAlive = setInterval(() => void stream.write(": keep-alive\n\n"), KEEP_ALIVE_MS);
 
   try {
     const result = aiStreamText({
@@ -270,6 +277,8 @@ async function streamAIResponse(
 
     const errorEvent: ChatStreamEvent = { type: "error", message };
     await stream.writeSSE({ event: "error", data: JSON.stringify(errorEvent) });
+  } finally {
+    clearInterval(keepAlive);
   }
 };
 

@@ -116,6 +116,15 @@ const OTHER_RUNTIMES: OtherRuntime[] = [
       { pattern: /go-chi\/chi\b/, name: "chi", kind: "server" },
     ],
   },
+  {
+    manifest: /(^|\/)Cargo\.toml$/,
+    runtime: "Rust",
+    frameworks: [
+      { pattern: /^axum\b/m, name: "Axum", kind: "server" },
+      { pattern: /^actix-web\b/m, name: "Actix Web", kind: "server" },
+      { pattern: /^rocket\b/m, name: "Rocket", kind: "server" },
+    ],
+  },
 ];
 
 // Code that starts a server without a framework

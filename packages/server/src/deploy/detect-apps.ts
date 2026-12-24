@@ -54,6 +54,7 @@ const SITE_FRAMEWORKS: Framework[] = [
   { dependency: "@react-router/dev", name: "React Router", kind: "web-app" },
   { dependency: "@remix-run/react", name: "Remix", kind: "web-app" },
   { dependency: "@tanstack/react-start", name: "TanStack Start", kind: "web-app" },
+  { dependency: "@solidjs/start", name: "SolidStart", kind: "web-app" },
 ];
 
 const SERVER_FRAMEWORKS: Framework[] = [

@@ -67,6 +67,10 @@ const SERVER_FRAMEWORKS: Framework[] = [
   { dependency: "@nestjs/core", name: "NestJS", kind: "server" },
   { dependency: "fastify", name: "Fastify", kind: "server" },
   { dependency: "express", name: "Express", kind: "server" },
+  { dependency: "hono", name: "Hono", kind: "server" },
+  { dependency: "elysia", name: "Elysia", kind: "server" },
+  { dependency: "koa", name: "Koa", kind: "server" },
+  { dependency: "@hapi/hapi", name: "hapi", kind: "server" },
 ];
 
 const CLIENT_FRAMEWORKS: Framework[] = [

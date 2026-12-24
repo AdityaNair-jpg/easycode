@@ -46,5 +46,21 @@ describe("commands", () => {
     expect(report!.seconds).toBeLessThan(25);
   }, 40_000);
 
+  test("belong to one session", async () => {
+    const id = start("sleep 1");
+    expect(await waitForCommand({ sessionId: "b", id, seconds: 0 })).toBeNull();
+    expect(await stopCommand("b", id)).toBeNull();
+    expect(getRunningCommands("b")).toEqual([]);
+    await waitForCommand({ sessionId: "a", id, seconds: 20 });
+  }, 30_000);
+
+  test("keep the end of long output", async () => {
+    const id = start("for i in $(seq 1 60000); do echo line $i; done; echo last");
+    const report = await waitForCommand({ sessionId: "a", id, seconds: 25 });
+    expect(report?.output).toContain("last");
+    expect(report?.output).toContain("earlier characters left out");
+    expect(report!.output.length).toBeLessThan(17_000);
+  }, 30_000);
+
 });
 

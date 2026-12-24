@@ -124,6 +124,13 @@ function isForbiddenAwsOption(arg: string): boolean {
   return name.length > 2 && name.startsWith("--") && AWS_FORBIDDEN.some((option) => option.startsWith(name));
 };
 
+// Checking a template means sending it, which is fine unless it isn't one
+function withoutTemplate(options: string[]): string[] {
+  const value = options.indexOf("--template-body") + 1;
+  const path = value > 0 ? options[value]?.match(/^file:\/\/(.+)$/)?.[1] : undefined;
+  return path && !isSecretFile(path) ? options.toSpliced(value, 1) : options;
+};
+
 // These also return the environment variables of what they describe, so they
 // only run unasked with a --query that picks other fields
 const AWS_QUERIES: Record<string, { root: RegExp; fields: string[] }> = {
@@ -208,7 +215,7 @@ const RULES: Record<string, Rule> = {
     },
     check: ([service = "", operation = "", ...options]) =>
       (AWS_READS[service]?.test(operation) ?? false) &&
-      !options.some(isForbiddenAwsOption) &&
+      !(operation === "validate-template" ? withoutTemplate(options) : options).some(isForbiddenAwsOption) &&
       leavesOutVariables(`${service} ${operation}`, options),
   },
   docker: {

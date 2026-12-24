@@ -51,6 +51,15 @@ describe("recognises", () => {
     expect(app).toMatchObject({ kind: "static-site", framework: "Vite" });
   });
 
+  test("FastAPI in pyproject.toml", async () => {
+    const app = await only({ "pyproject.toml": `[project]\ndependencies = ["fastapi>=0.120", "asyncpg"]` });
+    expect(app).toMatchObject({ kind: "server", framework: "FastAPI", runtime: "Python", databases: ["PostgreSQL"] });
+  });
+
+  test("plain HTML", async () => {
+    expect(await only({ "index.html": "<h1>Hi</h1>" })).toMatchObject({ kind: "static-site", framework: "Plain HTML" });
+  });
+
 });
 
   const server = (dependencies: Record<string, string>) =>

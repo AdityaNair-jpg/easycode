@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { TextAttributes, type ScrollBoxRenderable } from "@opentui/core";
 import { useKeyboard, useTerminalDimensions } from "@opentui/react";
 import type { ApprovalRequest } from "@easycode/shared";
@@ -40,7 +40,14 @@ export function ApprovalPrompt({ request, waiting, onAnswer }: Props) {
   const { colors } = useTheme();
   const { push, pop, isTopLayer } = useKeyboardLayer();
   // Starts on "Don't run", so an Enter meant for the text box approves nothing
-  const [runSelected, setRunSelected] = useState(false);
+  const [choice, setChoice] = useState({ runSelected: false });
+  // Keys can arrive faster than the screen is drawn, so the handlers read this
+  // and the state only draws it
+  const choiceRef = useRef(choice);
+  const update = useCallback((change: Partial<typeof choice>) => {
+    choiceRef.current = { ...choiceRef.current, ...change };
+    setChoice(choiceRef.current);
+  }, []);
   const commandRef = useRef<ScrollBoxRenderable>(null);
   const { width, height } = useTerminalDimensions();
 
@@ -67,13 +74,13 @@ export function ApprovalPrompt({ request, waiting, onAnswer }: Props) {
       onAnswer(false);
     } else if (key.name === "left" || key.name === "right") {
       key.preventDefault();
-      setRunSelected(key.name === "right");
+      update({ runSelected: key.name === "right" });
     } else if (key.name === "up" || key.name === "down") {
       key.preventDefault();
       commandRef.current?.scrollBy(key.name === "up" ? -1 : 1);
     } else if (key.name === "return" || key.name === "enter") {
       key.preventDefault();
-      onAnswer(runSelected);
+      onAnswer(choiceRef.current.runSelected);
     }
   });
 
@@ -113,7 +120,7 @@ export function ApprovalPrompt({ request, waiting, onAnswer }: Props) {
         <box flexDirection="row" gap={2}>
           <box flexDirection="row" gap={2} flexShrink={0}>
             {choices.map(({ label, approved }) => {
-              const isSelected = runSelected === approved;
+              const isSelected = choice.runSelected === approved;
               return (
                 <Clickable key={label} onClick={() => onAnswer(approved)}>
                   {(hovered) => (

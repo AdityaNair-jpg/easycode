@@ -2,6 +2,7 @@ import type { AppKind, AppNeeds, DetectedApp } from "./detect-apps";
 
 export type PlatformId =
   | "vercel"
+  | "aws-static"
 
 export type Recommendation = {
   platform: PlatformId;
@@ -19,6 +20,7 @@ type Platform = {
 
 export const PLATFORMS: Record<PlatformId, Platform> = {
   "vercel": { name: "Vercel", idleCost: "$0 on Hobby (personal, non-commercial use only), $20/month on Pro" },
+  "aws-static": { name: "AWS S3 + CloudFront", idleCost: "about $0" },
 };
 
 type Score = { points: number; why: string[]; watchOut: string[] };
@@ -89,6 +91,15 @@ const RULES: Record<PlatformId, Rule> = {
       longResponses: [3, "Responses stop at 5 minutes on Hobby and 13 on Pro"],
     });
     return score;
+  },
+
+  "aws-static": (app) => {
+    if (app.kind !== "static-site") return null;
+    return {
+      points: 80,
+      why: ["A private bucket behind a CDN costs almost nothing and stays in your AWS account"],
+      watchOut: ["No preview URLs unless you build them, and the first CloudFront rollout can take several minutes"],
+    };
   },
 };
 

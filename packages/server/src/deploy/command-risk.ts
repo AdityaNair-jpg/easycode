@@ -106,6 +106,8 @@ const AWS_READS: Record<string, RegExp> = {
   "configure": /^(list|list-profiles)$/,
 };
 
+const SCRIPT_NAMES = /^(build|test|lint|typecheck|type-check|check|format|format:check|test:\w+|build:\w+|lint:\w+)$/;
+
 const RULES: Record<string, Rule> = {
   vercel: {
     globals: { "--cwd": true, "--scope": true, "-S": true, "--team": true, "-T": true, "--no-color": false, "--non-interactive": false },
@@ -201,6 +203,22 @@ function isAllowedByRule(rule: Rule, args: string[]): boolean {
   return !rule.allowed || rule.allowed.some((allowed) => allowed.split(" ").every((part, i) => own[i] === part));
 };
 
+function isSafePackageManager(args: string[], deployingScripts: ReadonlySet<string>): boolean {
+  if (args.length === 1 && /^(--version|-v)$/.test(args[0]!)) return true;
+
+  const [first = "", second = ""] = args;
+  if (["install", "ci", "i"].includes(first)) {
+    // Only what the project already lists. A named package would add one.
+    return args.slice(1).every((arg) => /^--(frozen-lockfile|immutable|production|omit=dev|prod|no-audit|no-fund|ignore-scripts)$/.test(arg));
+  }
+
+  const script = first === "run" ? second : first;
+  const scriptArgs = args.slice(first === "run" ? 2 : 1);
+  // `yarn build` and `bun run build` run a script; `bun build` is a bundler
+  if (first !== "run" && first !== "test") return false;
+  return SCRIPT_NAMES.test(script) && scriptArgs.length === 0 && !deployingScripts.has(script);
+};
+
 function isSafeSegment({ words, readsPipe }: Segment, deployingScripts: ReadonlySet<string>): boolean {
   const start = words.findIndex((word) => !/^\w+=/.test(word));
   if (start === -1 || !words.slice(0, start).every((word) => SAFE_ASSIGNMENT.test(word))) return false;
@@ -211,6 +229,7 @@ function isSafeSegment({ words, readsPipe }: Segment, deployingScripts: Readonly
   // Nothing else here needs input, so being piped into is unexpected
   if (readsPipe) return false;
 
+  if (["npm", "pnpm", "yarn", "bun"].includes(program)) return isSafePackageManager(args, deployingScripts);
   if (program === "terraform" || program === "tofu") {
     const own = args[0]?.startsWith("-chdir=") ? args.slice(1) : args;
     return isAllowedByRule(TERRAFORM, own);

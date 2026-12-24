@@ -65,9 +65,9 @@ export function ApprovalPrompt({ request, waiting, onAnswer }: Props) {
     if (key.name === "escape") {
       key.preventDefault();
       onAnswer(false);
-    } else if (["left", "right", "tab"].includes(key.name)) {
+    } else if (key.name === "left" || key.name === "right") {
       key.preventDefault();
-      setRunSelected((current) => !current);
+      setRunSelected(key.name === "right");
     } else if (key.name === "up" || key.name === "down") {
       key.preventDefault();
       commandRef.current?.scrollBy(key.name === "up" ? -1 : 1);

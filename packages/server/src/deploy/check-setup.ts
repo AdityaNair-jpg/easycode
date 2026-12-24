@@ -54,12 +54,18 @@ async function checkDocker(cwd: string): Promise<string> {
   return server.ok ? "running" : "installed but not running (the user starts Docker)";
 };
 
+async function checkGitHub(cwd: string): Promise<string> {
+  const status = await runProgram(["gh", "auth", "status"], { cwd });
+  return status.ok ? "signed in" : "not signed in (the user runs `gh auth login`)";
+};
+
 const TOOLS: { name: string; versionArgs: string[]; account?: (cwd: string) => Promise<string> }[] = [
   { name: "vercel", versionArgs: ["--version"], account: checkVercel },
   { name: "aws", versionArgs: ["--version"], account: checkAws },
   { name: "terraform", versionArgs: ["version"] },
   { name: "tofu", versionArgs: ["version"] },
   { name: "docker", versionArgs: ["--version"], account: checkDocker },
+  { name: "gh", versionArgs: ["--version"], account: checkGitHub },
 ];
 
 export async function checkSetup(cwd: string): Promise<Record<string, ToolSetup>> {

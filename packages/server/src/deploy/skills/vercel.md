@@ -27,7 +27,7 @@ Also in beta, so say so: Bun, Go, Rust, Ruby and Dockerfile runtimes, Services, 
 
 1. **Account.** `vercel whoami`. If it fails, ask the user to run `vercel login` themselves. If they belong to several teams, ask which one and pass `--scope TEAM` on every command, because `--yes` never picks a team.
 2. **Project.** `vercel link --yes --scope TEAM --project NAME` links an existing project. `vercel project create NAME --scope TEAM` makes a new one to link. Add `.vercel` to .gitignore.
-3. **Variables.** Compare `vercel env ls` with the names in the project analysis. For each missing one, ask the user to set it in the dashboard or run `vercel env add NAME production` in their own terminal. Never ask for a secret in chat, and never put one in a command. Changes only reach new deployments.
+3. **Variables.** Compare `vercel env ls` with the names in the project analysis. The user is asked first, because it also shows the start of each value; never repeat those. For each missing one, ask the user to set it in the dashboard or run `vercel env add NAME production` in their own terminal. Never ask for a secret in chat, and never put one in a command. Changes only reach new deployments.
 4. **Check the upload.** `vercel deploy --dry --json` lists the files without deploying. No .env or key files should be in it.
 5. **Deploy.** Preview: `vercel deploy --yes --scope TEAM --json`. Production: add `--prod`. To test a production build before it takes the domain: `vercel deploy --prod --skip-domain --yes --json`, then `vercel promote URL --yes`.
 6. **Follow it.** monitorDeployment with service `vercel` and the deployment URL, then service `http` on the public URL. Previews usually sit behind a login, so a 401 there isn't a failure; use `vercel curl URL`.

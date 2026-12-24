@@ -7,6 +7,7 @@ import { getErrorMessage } from "../lib/http-errors";
 import type { Mode } from "@easycode/database/enums";
 import { 
   chatStreamEventSchema, 
+  type ApprovalRequest,
   type SupportedChatModelId
 } from "@easycode/shared";
 
@@ -49,6 +50,8 @@ type StreamingState =
   | { 
       status: "streaming";
       parts: ClientMessagePart[];
+      // Commands waiting for the user's yes or no, oldest first
+      approvals: ApprovalRequest[];
       mode: Mode;
       model: SupportedChatModelId
     };
@@ -59,6 +62,7 @@ type ActiveStream = {
   mode: Mode;
   model: SupportedChatModelId;
   parts: ClientMessagePart[];
+  approvals: ApprovalRequest[];
   interruptedCaptured: boolean;
 };
 
@@ -92,24 +96,31 @@ export function useChat(
     return activeStreamRef.current?.requestId === requestId;
   }, []);
 
-  const emitParts = useCallback((
+  const emitUpdate = useCallback((
     requestId: string,
-    parts: ClientMessagePart[],
+    update: Partial<Pick<ActiveStream, "parts" | "approvals">>,
   ) => {
     if (!isActiveRequest(requestId)) return;
 
-    const snapshot = [...parts];
     const activeStream = activeStreamRef.current;
     if (!activeStream) return;
 
-    activeStream.parts = snapshot;
+    Object.assign(activeStream, update);
     setStreaming({
       status: "streaming",
-      parts: snapshot,
+      parts: activeStream.parts,
+      approvals: activeStream.approvals,
       mode: activeStream.mode,
       model: activeStream.model,
     });
   }, [isActiveRequest]);
+
+  const emitParts = useCallback((
+    requestId: string,
+    parts: ClientMessagePart[],
+  ) => {
+    emitUpdate(requestId, { parts: [...parts] });
+  }, [emitUpdate]);
 
   const captureInterruptedMessage = useCallback((
     activeStream: ActiveStream
@@ -285,11 +296,12 @@ export function useChat(
       mode,
       model,
       parts: [],
+      approvals: [],
       interruptedCaptured: false,
     };
 
     activeStreamRef.current = activeStream;
-    setStreaming({ status: "streaming", parts: [], mode, model });
+    setStreaming({ status: "streaming", parts: [], approvals: [], mode, model });
 
     try {
       const response = await request(controller);

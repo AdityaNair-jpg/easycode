@@ -171,7 +171,11 @@ const RULES: Record<string, Rule> = {
     forbidden: /^(--output|-O|--ext-diff|--textconv|--exec-path|--open-files-in-pager|--no-index)(=|$)/,
     check: (args) => listsOnly(args) && showsNoSecretFile(args),
   },
-  cdk: { allowed: ["synth", "diff", "ls", "list", "doctor"] },
+  cdk: {
+    allowed: ["synth", "diff", "ls", "list", "doctor"],
+    // The first three take a command to run
+    forbidden: /^(--app|--build|--plugin|--output|--role-arn|--proxy)(=|$)|^-[apor]/,
+  },
   ls: {},
   pwd: {},
   echo: {},

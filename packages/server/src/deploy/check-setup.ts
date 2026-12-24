@@ -33,8 +33,25 @@ async function checkVercel(cwd: string): Promise<string> {
   return plain.ok ? `signed in as ${firstLine(plain.stdout)}` : "not signed in (the user runs `vercel login`)";
 };
 
+async function checkAws(cwd: string): Promise<string> {
+  const [identity, region, profiles] = await Promise.all([
+    runProgram(["aws", "sts", "get-caller-identity", "--output", "json"], { cwd }),
+    runProgram(["aws", "configure", "get", "region"], { cwd }),
+    runProgram(["aws", "configure", "list-profiles"], { cwd }),
+  ]);
+  const names = profiles.stdout.split("\n").map((name) => name.trim()).filter(Boolean);
+  const available = names.length > 0 ? `; profiles: ${names.join(", ")}` : "";
+
+  const caller = identity.ok ? parseJson(identity.stdout) : null;
+  if (!caller) {
+    return `not signed in with the default profile (the user runs \`aws sso login\`, or \`aws login\` with AWS CLI 2.32 or later)${available}`;
+  }
+  return `signed in to account ${caller.Account} as ${caller.Arn}, region ${firstLine(region.stdout) || "not set"}${available}`;
+};
+
 const TOOLS: { name: string; versionArgs: string[]; account?: (cwd: string) => Promise<string> }[] = [
   { name: "vercel", versionArgs: ["--version"], account: checkVercel },
+  { name: "aws", versionArgs: ["--version"], account: checkAws },
   { name: "terraform", versionArgs: ["version"] },
   { name: "tofu", versionArgs: ["version"] },
 ];

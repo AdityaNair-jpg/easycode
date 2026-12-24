@@ -87,4 +87,27 @@ describe("commitChanges", () => {
     expect(await git("ls-files")).toBe("apps/web/vercel.json");
   });
 
+  test.concurrent.each([
+    [".env", "A=1"],
+    [".env.production", "A=1"],
+    ["terraform.tfstate", "{}"],
+    ["prod.tfvars", "password = 1"],
+    ["tfplan", "x"],
+    ["server.pem", "x"],
+    ["config.ts", `const key = "AKIAIOSFODNN7EXAMPLE";`],
+    ["main.tf", `url = "postgres://admin:s3cretpass@db.internal.example.com/app"`],
+  ])("refuses secrets: %s", async (name, content) => {
+    const { git, write, commit } = await repository();
+    await write(name, content);
+    expect((await commit([name])).error).toContain("Not committed");
+    expect(await git("status", "--porcelain")).toBe(`?? ${name}`);
+  });
+
+  test.concurrent("refuses a folder that contains a secret", async () => {
+    const { write, commit } = await repository();
+    await write("infra/main.tf", "# fine");
+    await write("infra/terraform.tfstate", "{}");
+    expect((await commit(["infra"])).error).toContain("Not committed");
+  });
+
 });

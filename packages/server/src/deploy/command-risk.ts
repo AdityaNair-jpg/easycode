@@ -163,7 +163,10 @@ const RULES: Record<string, Rule> = {
       "auth status", "run list", "run view", "run watch", "workflow list", "workflow view",
       "pr list", "pr view", "pr status", "pr checks", "repo view", "secret list", "release list",
     ],
-    forbidden: /^(--show-token|-t|--web|-w)(=|$)/,
+    forbidden: /^(--show-token|--web)(=|$)|^-[a-zA-Z]*[tw]/,
+    // A jq expression can read every environment variable
+    check: (args) =>
+      !(args.some((arg) => /^(--jq(=|$)|-[a-zA-Z]*q)/.test(arg)) && args.some((arg) => /\benv\b|\$ENV\b/.test(arg))),
   },
   git: {
     allowed: ["status", "log", "diff", "show", "rev-parse", "ls-files", "remote", "branch"],

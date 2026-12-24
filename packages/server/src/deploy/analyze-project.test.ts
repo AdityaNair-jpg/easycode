@@ -1,0 +1,58 @@
+import { afterAll, describe, expect, test } from "bun:test";
+import { mkdir, mkdtemp, rm, writeFile } from "node:fs/promises";
+import { tmpdir } from "node:os";
+import { dirname, join } from "node:path";
+import { analyzeProject, formatAnalysis } from "./analyze-project";
+
+const folders: string[] = [];
+
+async function project(files: Record<string, string | object>): Promise<string> {
+  const root = await mkdtemp(join(tmpdir(), "easycode-analysis-"));
+  folders.push(root);
+  await Promise.all(
+    Object.entries(files).map(async ([path, content]) => {
+      await mkdir(dirname(join(root, path)), { recursive: true });
+      await writeFile(join(root, path), typeof content === "string" ? content : JSON.stringify(content));
+    }),
+  );
+  return root;
+};
+
+async function only(files: Record<string, string | object>) {
+  const { apps } = await analyzeProject(await project(files));
+  expect(apps).toHaveLength(1);
+  return apps[0]!;
+};
+
+afterAll(() => Promise.all(folders.map((folder) => rm(folder, { recursive: true, force: true }))));
+
+describe("recognises", () => {
+  test("a Next.js app, and puts Vercel first", async () => {
+    const app = await only({ "package.json": { dependencies: { next: "16", react: "19" } } });
+    expect(app).toMatchObject({ kind: "web-app", framework: "Next.js" });
+    expect(app.recommendations[0]).toMatchObject({ platform: "vercel", fit: "great" });
+    expect(app.recommendations.map(({ platform }) => platform)).toContain("aws-amplify");
+  });
+
+  test("a Next.js static export", async () => {
+    const app = await only({
+      "package.json": { dependencies: { next: "16" } },
+      "next.config.ts": `export default { output: "export" };`,
+    });
+    expect(app.kind).toBe("static-site");
+    expect(app.recommendations.map(({ platform }) => platform)).toContain("aws-static");
+  });
+
+  test("a Vite app", async () => {
+    const app = await only({
+      "package.json": { devDependencies: { vite: "7" }, dependencies: { react: "19" } },
+      "index.html": "<div id=root></div>",
+    });
+    expect(app).toMatchObject({ kind: "static-site", framework: "Vite" });
+  });
+
+});
+
+  const server = (dependencies: Record<string, string>) =>
+    only({ "package.json": { dependencies: { express: "5", ...dependencies } }, "index.js": "" });
+

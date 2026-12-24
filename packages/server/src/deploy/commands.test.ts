@@ -73,3 +73,27 @@ describe("commands", () => {
   });
 });
 
+describe("approvals", () => {
+  test("resolve with the user's answer, once", async () => {
+    const { approvalId, answer } = openApproval("a");
+    expect(answerApproval("a", approvalId, true)).toBe(true);
+    expect(await answer).toBe(true);
+    expect(answerApproval("a", approvalId, true)).toBe(false);
+  });
+
+  test("can't be answered from another session", async () => {
+    const { approvalId, answer } = openApproval("a");
+    expect(answerApproval("b", approvalId, true)).toBe(false);
+    answerApproval("a", approvalId, false);
+    expect(await answer).toBe(false);
+  });
+
+  test("count as refused when the reply is interrupted", async () => {
+    const controller = new AbortController();
+    const { approvalId, answer } = openApproval("a", controller.signal);
+    controller.abort();
+    expect(await answer).toBe(false);
+    expect(answerApproval("a", approvalId, true)).toBe(false);
+    expect(await openApproval("a", controller.signal).answer).toBe(false);
+  });
+});

@@ -35,6 +35,7 @@ export function isUncommittableFile(path: string): boolean {
 
 const SECRET_CONTENT: { label: string; pattern: RegExp }[] = [
   { label: "an AWS access key", pattern: /\b(AKIA|ASIA)[0-9A-Z]{16}\b/ },
+  { label: "a private key", pattern: /-----BEGIN [A-Z ]*PRIVATE KEY-----/ },
 ];
 
 export function findSecretInContent(content: string): string | null {

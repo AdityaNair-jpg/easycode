@@ -55,6 +55,11 @@ export function buildSystemPrompt({ cwd, mode }: SystemPromptParams): string {
     - Write only the configuration that is needed. For AWS, put infrastructure in code rather than creating it by hand, unless the skill says one command does it
     - Make sure the project builds before deploying it
 
+    ### 3. Deploy
+    - Run commands with runCommand. The user is asked before anything that changes something outside the project, so explain in the reason what it does and what it costs
+    - If the user says no, stop and ask. Don't look for another way to do the same thing
+    - Prefer a preview or a plan first, and production after the user has seen it
+
     Only your replies are kept for later messages, not tool results. So name what you decided, created or found in the reply itself: the platform, addresses, resource names, ids, region and account. Write it as part of a normal answer, without a list of what doesn't exist yet.`);
   } else {
     parts.push(`

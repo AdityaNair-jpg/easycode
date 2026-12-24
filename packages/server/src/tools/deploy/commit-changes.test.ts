@@ -117,4 +117,20 @@ describe("commitChanges", () => {
     expect(await commit([".env.example", "main.tf"])).toMatchObject({ success: true });
   });
 
+  test.concurrent.each([
+    ["the whole project", ["."], "whole project"],
+    ["a path outside it", ["../elsewhere.txt"], "outside"],
+    ["an unchanged file", ["missing.txt"], "Nothing to commit"],
+  ])("refuses %s", async (_, files, message) => {
+    const { write, commit } = await repository();
+    await write("a.txt", "x");
+    expect((await commit(files)).error).toContain(message);
+  });
+
+  test.concurrent("takes file names literally", async () => {
+    const { write, commit } = await repository();
+    await write("a.txt", "x");
+    expect((await commit(["*.txt"])).error).toBeDefined();
+    expect((await commit([":/"])).error).toBeDefined();
+  });
 });

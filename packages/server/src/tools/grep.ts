@@ -1,11 +1,12 @@
 import { resolveProjectPath } from "./project-path";
+import { isSecretFile, leadsToSecretFile } from "../deploy/secret-files";
 import { relative } from "path";
 import { tool } from "ai";
 import { z } from "zod";
 
 const MAX_MATCHES = 50;
 
-export function createGrepTool(cwd: string) {
+export function createGrepTool(cwd: string, { hideSecrets = false } = {}) {
   return tool({
    description:
       "Search file contents using a regex pattern. Returns matching lines with file paths and line numbers. Skips hidden directories, node_modules, and binary files.",
@@ -24,6 +25,9 @@ export function createGrepTool(cwd: string) {
       const resolved = resolveProjectPath(cwd, path);
       if (!resolved) {
         return { error: "Path is outside the project directory" };
+      }
+      if (hideSecrets && leadsToSecretFile(resolved)) {
+        return { error: "This file can hold secrets, so it can't be searched." };
       }
 
       try {
@@ -73,7 +77,7 @@ export function createGrepTool(cwd: string) {
 
           // grep output format: /absolute/path:linenum:content
           const match = line.match(/^(.+?):(\d+):(.*)$/);
-          if (match) {
+          if (match && !(hideSecrets && isSecretFile(match[1]!))) {
             matches.push({
               file: relative(cwd, match[1]!),
               line: parseInt(match[2]!, 10),

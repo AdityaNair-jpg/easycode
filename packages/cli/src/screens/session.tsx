@@ -6,6 +6,7 @@ import prettyMs from "pretty-ms";
 import { messagePartsSchema, type SupportedChatModelId } from "@easycode/shared";
 import type { InferResponseType } from "hono/client";
 import { SessionShell } from "../components/session-shell";
+import { ApprovalPrompt } from "../components/approval-prompt";
 import { 
   UserMessage, 
   BotMessage, 
@@ -87,11 +88,29 @@ function ChatMessage(
   );
 };
 
+// Deploy commands outlive an interrupted reply (see the server's commands.ts)
+function hasRunningCommand(parts: ClientMessagePart[]): boolean {
+  return parts.some(
+    (part) =>
+      part.type === "tool-call" &&
+      part.status === "calling" &&
+      ["runCommand", "checkCommand"].includes(part.name),
+  );
+};
+
 function SessionChat({ session }: { session: SessionData }) {
   const [initialMessages] = useState(() => mapDbMessages(session.messages));
   const { mode, model } = usePromptConfig();
   const { isTopLayer } = useKeyboardLayer();
-  const { messages, streaming, submit, abort, interrupt } = useChat(session.id, initialMessages);
+  const toast = useToast();
+  const {
+    messages,
+    streaming,
+    submit,
+    abort,
+    interrupt,
+    answerApproval,
+  } = useChat(session.id, initialMessages);
 
   // Stop the pending reply when the user leaves this session.
   useEffect(() => {
@@ -102,13 +121,47 @@ function SessionChat({ session }: { session: SessionData }) {
   useKeyboard((key) => {
     if (key.name === "escape" && isTopLayer("base") && streaming.status === "streaming") {
       key.preventDefault();
+      if (hasRunningCommand(streaming.parts)) {
+        toast.show({
+          message: "The command keeps running, because stopping a deployment halfway can break it. Ask easyCode to check on it or stop it.",
+          duration: 8000,
+        });
+      }
       interrupt();
     }
   });
 
+  const approvals = streaming.status === "streaming" ? streaming.approvals : [];
+  const approval = approvals[0];
+
+  const handleAnswer = async (approvalId: string, approved: boolean) => {
+    try {
+      await answerApproval(approvalId, approved);
+      return true;
+    } catch (error) {
+      toast.show({
+        variant: "error",
+        message: error instanceof Error ? error.message : "Failed to send your answer",
+      });
+      // The server takes the end of the reply as a "no", so refusing always
+      // works, even when answers don't get through
+      if (!approved) interrupt();
+      return false;
+    }
+  };
+
   return (
     <SessionShell
-      onSubmit={(text) => submit({ userText: text, mode, model })}
+      onSubmit={(text, submitMode = mode) => submit({ userText: text, mode: submitMode, model })}
+      prompt={approval && (
+        <ApprovalPrompt
+          key={approval.approvalId}
+          request={approval}
+          waiting={approvals.length - 1}
+          onAnswer={(approved) => handleAnswer(approval.approvalId, approved)}
+          onCancel={interrupt}
+        />
+      )}
       loading={streaming.status === "streaming"}
       interruptible={streaming.status === "streaming"}
     >

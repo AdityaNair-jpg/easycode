@@ -7,6 +7,7 @@ import { getErrorMessage } from "../lib/http-errors";
 import type { Mode } from "@easycode/database/enums";
 import { 
   chatStreamEventSchema, 
+  type ApprovalRequest,
   type SupportedChatModelId
 } from "@easycode/shared";
 
@@ -49,6 +50,8 @@ type StreamingState =
   | { 
       status: "streaming";
       parts: ClientMessagePart[];
+      // Commands waiting for the user's yes or no, oldest first
+      approvals: ApprovalRequest[];
       mode: Mode;
       model: SupportedChatModelId
     };
@@ -59,6 +62,7 @@ type ActiveStream = {
   mode: Mode;
   model: SupportedChatModelId;
   parts: ClientMessagePart[];
+  approvals: ApprovalRequest[];
   interruptedCaptured: boolean;
 };
 
@@ -92,24 +96,31 @@ export function useChat(
     return activeStreamRef.current?.requestId === requestId;
   }, []);
 
-  const emitParts = useCallback((
+  const emitUpdate = useCallback((
     requestId: string,
-    parts: ClientMessagePart[],
+    update: Partial<Pick<ActiveStream, "parts" | "approvals">>,
   ) => {
     if (!isActiveRequest(requestId)) return;
 
-    const snapshot = [...parts];
     const activeStream = activeStreamRef.current;
     if (!activeStream) return;
 
-    activeStream.parts = snapshot;
+    Object.assign(activeStream, update);
     setStreaming({
       status: "streaming",
-      parts: snapshot,
+      parts: activeStream.parts,
+      approvals: activeStream.approvals,
       mode: activeStream.mode,
       model: activeStream.model,
     });
   }, [isActiveRequest]);
+
+  const emitParts = useCallback((
+    requestId: string,
+    parts: ClientMessagePart[],
+  ) => {
+    emitUpdate(requestId, { parts: [...parts] });
+  }, [emitUpdate]);
 
   const captureInterruptedMessage = useCallback((
     activeStream: ActiveStream
@@ -229,6 +240,13 @@ export function useChat(
           emitParts(activeStream.requestId, parts);
           break;
         }
+        case "approval-request": {
+          const { type: _, ...approval } = event;
+          emitUpdate(activeStream.requestId, {
+            approvals: [...activeStream.approvals, approval],
+          });
+          break;
+        }
         case "text-delta": {
           const last = parts[parts.length - 1];
           if (last && last.type === "text") {
@@ -273,7 +291,7 @@ export function useChat(
           break;
       }
     }
-  }, [updateMessages, emitParts, isActiveRequest]);
+  }, [updateMessages, emitParts, emitUpdate, isActiveRequest]);
 
   const runStream = useCallback(async (
     { mode, model, request }: RunStreamParams
@@ -285,11 +303,12 @@ export function useChat(
       mode,
       model,
       parts: [],
+      approvals: [],
       interruptedCaptured: false,
     };
 
     activeStreamRef.current = activeStream;
-    setStreaming({ status: "streaming", parts: [], mode, model });
+    setStreaming({ status: "streaming", parts: [], approvals: [], mode, model });
 
     try {
       const response = await request(controller);
@@ -386,6 +405,26 @@ export function useChat(
     });
   }, [runStream, sessionId, updateMessages, stopActiveStream]);
 
+  // Answers one waiting command. It stays on screen until the server has the
+  // answer, so a failed request can simply be tried again.
+  const answerApproval = useCallback(async (approvalId: string, approved: boolean) => {
+    const activeStream = activeStreamRef.current;
+    if (!activeStream) return;
+
+    const response = await apiClient.chat[":sessionId"].approvals[":approvalId"].$post({
+      param: { sessionId, approvalId },
+      json: { approved },
+    });
+    // 404 means the server is no longer waiting, so there is nothing to retry
+    if (!response.ok && response.status !== 404) {
+      throw new Error(await getErrorMessage(response));
+    }
+
+    emitUpdate(activeStream.requestId, {
+      approvals: activeStream.approvals.filter((a) => a.approvalId !== approvalId),
+    });
+  }, [emitUpdate, sessionId]);
+
   const abort = useCallback(() => {
     stopActiveStream(false);
   }, [stopActiveStream]);
@@ -394,5 +433,5 @@ export function useChat(
     stopActiveStream(true);
   }, [stopActiveStream]);
 
-  return { messages, streaming, submit, abort, interrupt };
+  return { messages, streaming, submit, abort, interrupt, answerApproval };
 };

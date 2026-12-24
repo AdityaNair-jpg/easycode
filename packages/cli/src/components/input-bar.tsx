@@ -19,7 +19,8 @@ import { useKeyboardLayer } from "../providers/keyboard-layer";
 import { useDialog } from "../providers/dialog";
 import { useTheme } from "../providers/theme";
 import { usePromptConfig } from "../providers/prompt-config";
-import { Mode } from "@easycode/database/enums";
+import type { Mode } from "@easycode/database/enums";
+import { getModeColor } from "../lib/mode";
 
 const MAX_VISIBLE_MENTIONS = 8;
 const MAX_FALLBACK_MENTION_CANDIDATES = 32;
@@ -257,7 +258,8 @@ function FileMentionMenu({
 };
 
 type Props = {
-  onSubmit: (text: string) => void;
+  // mode overrides the selected one, for commands that switch and send at once
+  onSubmit: (text: string, mode?: Mode) => void;
   disabled?: boolean;
 };
 
@@ -297,6 +299,8 @@ export function InputBar({ onSubmit, disabled = false }: Props) {
   } = useCommandMenu();
 
   const showMentionMenu = activeMention !== null;
+  const canType =
+    !disabled && (isTopLayer("base") || isTopLayer("command") || isTopLayer("mention"));
 
   const closeMentionMenu = useCallback(() => {
     activeMentionRef.current = null;
@@ -398,11 +402,12 @@ export function InputBar({ onSubmit, disabled = false }: Props) {
         mode,
         setMode,
         setModel,
+        submit: onSubmit,
       });
     } else {
       textarea.insertText(command.value + " ");
     }
-  }, [renderer, toast, dialog, navigate, mode, setMode, setModel]);
+  }, [renderer, toast, dialog, navigate, mode, setMode, setModel, onSubmit]);
 
   const handleCommandExecute = useCallback(
     (index: number) => {
@@ -539,7 +544,7 @@ export function InputBar({ onSubmit, disabled = false }: Props) {
     <box width="100%" alignItems="center">
       <box
         border={["left"]}
-        borderColor={mode === Mode.BUILD ? colors.primary : colors.planMode}
+        borderColor={getModeColor(mode, colors)}
         customBorderChars={{
           ...EmptyBorder,
           vertical: "┃",
@@ -594,10 +599,11 @@ export function InputBar({ onSubmit, disabled = false }: Props) {
           )}
           <textarea
             ref={textareaRef}
-            focused={
-              !disabled && 
-              (isTopLayer("base") || isTopLayer("command") || isTopLayer("mention"))
-            }
+            focused={canType}
+            onMouseDown={(event) => {
+              // A click would focus it while something else has the keyboard
+              if (!canType) event.preventDefault();
+            }}
             keyBindings={TEXTAREA_KEY_BINDINGS}
             onContentChange={handleTextareaContentChange}
             placeholder={`Ask anything... "Fix a bug in the database"`}

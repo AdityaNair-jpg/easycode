@@ -1,18 +1,13 @@
 import { useCallback } from "react";
 import { useDialog } from "../../providers/dialog";
 import { DialogSearchList } from "../dialog-search-list";
-import { Mode } from "@easycode/database/enums";
-
-const AVAILABLE_MODES: Mode[] = [Mode.BUILD, Mode.PLAN];
+import type { Mode } from "@easycode/database/enums";
+import { MODES, getModeLabel } from "../../lib/mode";
 
 type AgentsDialogContentProps = {
   currentMode: Mode;
   onSelectMode: (mode: Mode) => void;
 };
-
-function getModeLabel(mode: Mode) {
-  return mode === Mode.PLAN ? "Plan" : "Build";
-}
 
 export const AgentsDialogContent = ({ 
   currentMode, 
@@ -30,7 +25,7 @@ export const AgentsDialogContent = ({
 
   return (
     <DialogSearchList
-      items={AVAILABLE_MODES}
+      items={MODES}
       onSelect={handleSelect}
       filterFn={(item, query) => getModeLabel(item).toLowerCase().includes(query.toLowerCase())}
       renderItem={(item, isSelected) => (

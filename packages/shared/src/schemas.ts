@@ -24,6 +24,11 @@ export const messagePartsSchema = z.array(messagePartSchema);
 
 export type MessagePart = z.infer<typeof messagePartSchema>;
 
+// How much a command waiting for the user's approval can do
+export const approvalRiskSchema = z.enum(["change", "destructive"]);
+
+export type ApprovalRisk = z.infer<typeof approvalRiskSchema>;
+
 // Tool-call args stay as nested JSON on the wire so the client does not need
 // a second JSON.parse step after decoding the SSE event payload itself.
 export const chatStreamEventSchema = z.discriminatedUnion("type", [
@@ -47,6 +52,13 @@ export const chatStreamEventSchema = z.discriminatedUnion("type", [
     result: z.string(),
   }),
   z.object({
+    type: z.literal("approval-request"),
+    approvalId: z.string(),
+    command: z.string(),
+    reason: z.string(),
+    risk: approvalRiskSchema,
+  }),
+  z.object({
     type: z.literal("done"),
     messageId: z.string(),
     durationMs: z.number(),
@@ -58,3 +70,8 @@ export const chatStreamEventSchema = z.discriminatedUnion("type", [
 ]);
 
 export type ChatStreamEvent = z.infer<typeof chatStreamEventSchema>;
+
+export type ApprovalRequest = Omit<
+  Extract<ChatStreamEvent, { type: "approval-request" }>,
+  "type"
+>;

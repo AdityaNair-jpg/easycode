@@ -1,11 +1,12 @@
 import { resolveProjectPath } from "./project-path";
+import { leadsToSecretFile } from "../deploy/secret-files";
 import { readFile } from "fs/promises";
 import { tool } from "ai";
 import { z } from "zod";
 
 const MAX_FILE_SIZE = 10_000;
 
-export function createReadFileTool(cwd: string) {
+export function createReadFileTool(cwd: string, { hideSecrets = false } = {}) {
   return tool({
     description:
       "Read the contents of a file in the project. Returns the file text, truncated if very large.",
@@ -16,6 +17,9 @@ export function createReadFileTool(cwd: string) {
       const resolved = resolveProjectPath(cwd, path);
       if (!resolved) {
         return { error: "Path is outside the project directory" };
+      }
+      if (hideSecrets && leadsToSecretFile(resolved)) {
+        return { error: "This file can hold secrets, so its contents stay on the user's machine. The project analysis lists the variable names." };
       }
 
       try {

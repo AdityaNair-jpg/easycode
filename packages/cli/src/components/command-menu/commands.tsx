@@ -5,6 +5,7 @@ import {
   openCwdDialog,
   openModelsDialog,
 } from "../dialogs";
+import { Mode } from "@easycode/database/enums";
 import type { Command } from "./types";
 
 import { performLogin } from "../../lib/oauth";
@@ -36,6 +37,15 @@ export const COMMANDS: Command[] = [
         title: "Select Agent",
         children: <AgentsDialogContent currentMode={ctx.mode} onSelectMode={ctx.setMode} />,
       })
+    },
+  },
+  {
+    name: "deploy",
+    description: "Size up this project and suggest ways to deploy it",
+    value: "/deploy",
+    action: (ctx) => {
+      ctx.setMode(Mode.DEPLOY);
+      ctx.submit("Analyze this project and suggest the best ways to deploy it.", Mode.DEPLOY);
     },
   },
   {

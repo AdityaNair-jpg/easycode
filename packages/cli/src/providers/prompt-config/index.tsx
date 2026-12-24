@@ -2,6 +2,7 @@ import { createContext, useContext, useState, useCallback } from "react";
 import type { ReactNode } from "react";
 import { DEFAULT_CHAT_MODEL_ID, type SupportedChatModelId } from "@easycode/shared";
 import { Mode } from "@easycode/database/enums";
+import { getNextMode } from "../../lib/mode";
 
 type PromptConfigContextValue = {
   mode: Mode;
@@ -30,7 +31,7 @@ export function PromptConfigProvider({ children }: PromptConfigProviderProps) {
   const [model, setModel] = useState<SupportedChatModelId>(DEFAULT_CHAT_MODEL_ID);
 
   const toggleMode = useCallback(() => {
-    setMode((m) => (m === Mode.BUILD ? Mode.PLAN : Mode.BUILD));
+    setMode(getNextMode);
   }, []);
 
   return (

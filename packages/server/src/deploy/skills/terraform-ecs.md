@@ -74,11 +74,12 @@ variable "secrets" { # env name => Secrets Manager / SSM parameter ARN
 
 locals {
   https = var.certificate_arn != null
-  # Fargate ARM64 is not available in use1-az3
-  subnet_ids = [
+  # Two zones: the load balancer pays for a public address in each one.
+  # Fargate ARM64 is not available in use1-az3.
+  subnet_ids = slice(sort([
     for s in data.aws_subnet.default : s.id
     if !(var.cpu_architecture == "ARM64" && s.availability_zone_id == "use1-az3")
-  ]
+  ]), 0, 2)
 }
 
 data "aws_vpc" "default" {

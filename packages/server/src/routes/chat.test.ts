@@ -192,5 +192,13 @@ describe("deploy mode", () => {
     expect(statuses).toEqual([404, 404, 400, 200, 404]);
   }, 20_000);
 
+  test("keeps secret files closed", async () => {
+    const events = await send(newSession(), [
+      { tool: "readFile", input: { path: ".env" } },
+      { tool: "grep", input: { pattern: "leak", path: "." } },
+    ]);
+    expect(resultOf(events, "readFile")).toContain("can hold secrets");
+    expect(JSON.stringify(events)).not.toContain("do-not-leak");
+  }, 20_000);
 });
 

@@ -16,13 +16,18 @@ function fileName(path: string): string {
   return posix.basename(win32.basename(path));
 };
 
+// To Windows, `.env.` and `.env::$DATA` are both .env
+function windowsName(name: string): string {
+  return name.replace(/:.*$/, "").replace(/[. ]+$/, "");
+};
+
 // Files whose contents should never reach the model provider or a commit
 export function isSecretFile(path: string): boolean {
   const name = fileName(path);
   if (TEMPLATE_SUFFIX.test(name)) return false;
   // `vercel pull` stores the project's environment variables in .vercel
   if (/(^|[\\/])\.vercel[\\/]/.test(path)) return true;
-  return SECRET_NAMES.some((pattern) => pattern.test(name));
+  return SECRET_NAMES.some((pattern) => pattern.test(name) || pattern.test(windowsName(name)));
 };
 
 // Fine for the agent to work with, but they often carry secrets, so they

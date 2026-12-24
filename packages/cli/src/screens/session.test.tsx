@@ -1,0 +1,132 @@
+import { afterEach, expect, mock, test } from "bun:test";
+import { createTestRenderer } from "@opentui/core/testing";
+import { createRoot } from "@opentui/react";
+import { hc } from "hono/client";
+import { createMemoryRouter, RouterProvider } from "react-router";
+import type { ChatStreamEvent } from "@easycode/shared";
+
+// The real screens on a test terminal, with the server's side played here
+
+type Answer = { approvalId: string; approved: boolean };
+
+let answers: Answer[] = [];
+let sent: { path: string; body: Record<string, any> }[] = [];
+let answerStatus = 200;
+let reply: ReadableStreamDefaultController<Uint8Array> | null = null;
+
+async function fakeServer(input: Parameters<typeof fetch>[0], init?: RequestInit): Promise<Response> {
+  const path = new URL(String(input)).pathname;
+  const body = init?.body ? JSON.parse(String(init.body)) : {};
+
+  const approvalId = path.match(/\/approvals\/(.+)$/)?.[1];
+  if (approvalId) {
+    if (answerStatus !== 200) return Response.json({ error: "Server trouble" }, { status: answerStatus });
+    answers.push({ approvalId, ...body });
+    return Response.json({ ok: true });
+  }
+
+  sent.push({ path, body });
+  if (path === "/sessions") {
+    return Response.json({ id: "s1", title: "t", messages: [{ id: "m1", ...body.initialMessage }] });
+  }
+  return new Response(new ReadableStream({ start: (controller) => { reply = controller; } }), {
+    headers: { "content-type": "text/event-stream" },
+  });
+};
+
+mock.module("../lib/api-client", () => ({
+  apiClient: hc("http://server.test", { fetch: fakeServer }),
+}));
+
+const { RootLayout } = await import("../layouts/root-layout");
+const { Home } = await import("./home");
+const { NewSession } = await import("./new-session");
+const { Session } = await import("./session");
+
+let app: Awaited<ReturnType<typeof createTestRenderer>>;
+
+async function open(path: string, { width = 90, height = 34 } = {}) {
+  answers = [];
+  sent = [];
+  answerStatus = 200;
+  reply = null;
+  const router = createMemoryRouter(
+    [{
+      path: "/",
+      element: <RootLayout />,
+      children: [
+        { index: true, element: <Home /> },
+        { path: "sessions/new", element: <NewSession /> },
+        { path: "sessions/:id", element: <Session /> },
+      ],
+    }],
+    { initialEntries: [{ pathname: path, state: { session: { id: "s1", title: "t", messages: [] } } }] },
+  );
+  app = await createTestRenderer({ width, height, exitOnCtrlC: false });
+  createRoot(app.renderer).render(<RouterProvider router={router} />);
+  await settle();
+};
+
+afterEach(() => app.renderer.destroy());
+
+// Lets promises, effects and the terminal's escape-key delay run, then draws
+async function settle(ms = 60) {
+  await Bun.sleep(ms);
+  await app.renderOnce();
+};
+
+const screen = () => app.captureCharFrame();
+
+async function press(...keys: string[]) {
+  for (const key of keys) {
+    app.mockInput.pressKey(key);
+    await settle();
+  }
+};
+
+async function type(text: string) {
+  await app.mockInput.typeText(text);
+  await settle();
+};
+
+async function stream(...events: ChatStreamEvent[]) {
+  for (const event of events) {
+    reply!.enqueue(new TextEncoder().encode(`data: ${JSON.stringify(event)}\n\n`));
+  }
+  await settle();
+};
+
+function approval(approvalId: string, command = "vercel deploy --prod", risk: "change" | "destructive" = "change"): ChatStreamEvent {
+  return { type: "approval-request", approvalId, command, reason: "Puts the site online", risk };
+};
+
+async function startReply(size?: { width: number; height: number }) {
+  await open("/sessions/s1", size);
+  await type("deploy it");
+  await press("RETURN");
+  expect(reply).not.toBeNull();
+};
+
+test("/deploy switches the mode and asks for an analysis, from the home screen", async () => {
+  await open("/");
+  await type("/deploy");
+  await press("RETURN");
+  await settle();
+
+  expect(sent[0]).toMatchObject({ path: "/sessions", body: { initialMessage: { mode: "DEPLOY" } } });
+  expect(sent[0]!.body.initialMessage.content).toContain("suggest the best ways to deploy");
+  expect(sent[1]?.path).toBe("/chat/s1/resume");
+  expect(screen()).toContain("Deploy");
+});
+
+test("Tab goes through all three modes", async () => {
+  await open("/sessions/s1");
+  expect(screen()).toContain("Build");
+  await press("TAB");
+  expect(screen()).toContain("Plan");
+  await press("TAB");
+  expect(screen()).toContain("Deploy");
+  await press("TAB");
+  expect(screen()).toContain("Build");
+});
+

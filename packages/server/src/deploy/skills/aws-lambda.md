@@ -6,7 +6,7 @@ Checked against the AWS docs in December 2026. Costs about $0 with no traffic. O
 | --- | --- | --- |
 | Use for | Node 24 or 26 HTTP servers | Python, Go, Bun, anything in a Dockerfile |
 | Regions | us-east-1, us-east-2, us-west-2, ap-northeast-1, eu-west-1 at launch | all |
-| Limits | 2 GB memory, 512 MB package, 15 min per request, Arm only | 10 GB memory, 10 GB image, 6 MB bodies |
+| Limits | 2 GB memory, 512 MB package, 30 s per request by default and 15 min at most, Arm only | 10 GB memory, 10 GB image, 6 MB bodies |
 | AWS CLI | 2.37.13 or later | any version 2 |
 
 Neither can hold WebSockets open, work between requests or keep files. Use `aws-ecs` for that.
@@ -21,9 +21,10 @@ server.listen({ host: hostname, port: Number(port) });
 ```
 
 ```bash
-aws lambda-web deploy --name APP --code ./build --create --endpoint-name prod
+aws lambda-web deploy --name APP --code ./build --create --endpoint-name prod --timeout-seconds 60
 ```
 
+- Set `--timeout-seconds` to what the slowest request needs, up to 900. AI answers that stream often need 300. A stream that passes the limit is cut off, usually still with status 200.
 - It makes the storage bucket and role if needed, waits, and prints the URL. The endpoint is **public**, so say so.
 - It runs on Arm. Packages with native code (sharp, bcrypt, Prisma engines) must be installed for linux/arm64, for example inside a `linux/arm64` container.
 - "Active" doesn't prove the server is listening. Always check the URL with monitorDeployment, service `http`.

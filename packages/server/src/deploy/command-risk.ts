@@ -389,15 +389,26 @@ const DESTRUCTIVE = [
 
 const COMMITS = /(^|[\s;&|(])git\s+(-\S+\s+(\S+\s+)?)*commit\b/;
 
+// Reads the words when it can, so `git 'commit'` counts and a pull request
+// text that mentions git commit doesn't
+function commits(command: string, segments: Segment[] | null): boolean {
+  if (!segments) return COMMITS.test(command);
+  return segments.some(({ words }) => {
+    const [program = "", ...args] = words.filter((word) => !/^\w+=/.test(word));
+    if (/^(ba|z|da)?sh$/.test(program)) return args.some((arg) => COMMITS.test(arg));
+    return program === "git" && COMMITS.test(`git ${args.join(" ")}`);
+  });
+};
+
 export function assessCommand(
   command: string,
   deployingScripts: ReadonlySet<string> = new Set(),
 ): Assessment {
-  if (COMMITS.test(command)) {
+  const segments = parseCommand(command);
+  if (commits(command, segments)) {
     return { risk: "refused", why: "Use commitChanges to commit, so the commit credits easyCode and leaves out secrets." };
   }
 
-  const segments = parseCommand(command);
   let leftProject = false;
   const isSafe = (segment: Segment) => {
     const [program = "", target] = segment.words.filter((word) => !/^\w+=/.test(word));

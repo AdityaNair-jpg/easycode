@@ -186,13 +186,12 @@ const SCRIPT_NAMES = /^(build|test|lint|typecheck|type-check|check|format|format
 const RULES: Record<string, Rule> = {
   vercel: {
     globals: { "--cwd": true, "--scope": true, "-S": true, "--team": true, "-T": true, "--no-color": false, "--non-interactive": false },
+    // Not `env ls`: it shows the start of each value next to its name
     allowed: [
-      "whoami", "ls", "list", "inspect", "logs", "env ls", "env list", "project ls", "project list",
+      "whoami", "ls", "list", "inspect", "logs", "project ls", "project list",
       "project inspect", "domains ls", "domains inspect", "teams ls", "target ls", "deploy wait",
     ],
     forbidden: /^(--token|-t|--api|-A|--global-config|-Q|--local-config)(=|$)/,
-    // `env ls --json` prints the values themselves
-    check: (args) => !(args.includes("env") && args.some((arg) => /^(--json|--format|-F)(=|$)/.test(arg))),
   },
   aws: {
     globals: {

@@ -21,7 +21,7 @@ Checked against Vercel's docs in December 2026, CLI 69. `vercel <command> --help
 | Always-on workers | Daemons, in beta, production only |
 | Schedules | `schedules` in vercel.json (beta): every 15 minutes at most on Hobby. `crons` is the older form: once a day on Hobby, and a more frequent one fails the deployment |
 
-Also in beta, so say so: Bun, Go, Rust, Ruby and Dockerfile runtimes, Services, Daemons, Schedules.
+Also in beta, so say so: Bun, Go, Rust, Ruby and Dockerfile runtimes, Services, Daemons, Schedules. The Ruby and Rust runtimes only take single handlers in `api/`. A Rails, Axum or Actix server needs a Dockerfile.
 
 ## Steps
 

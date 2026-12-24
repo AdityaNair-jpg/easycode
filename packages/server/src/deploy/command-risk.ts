@@ -198,8 +198,8 @@ function isAllowedByRule(rule: Rule, args: string[]): boolean {
   if (args.length === 1 && /^(--version|--help)$/.test(args[0]!)) return true;
   if (rule.forbidden && args.some((arg) => rule.forbidden!.test(arg))) return false;
 
-  const own = skipGlobals(args, rule.globals ?? {});
-  if (!own) return !rule.allowed && !rule.check && !rule.globals;
+  const own = rule.globals ? skipGlobals(args, rule.globals) : args;
+  if (!own) return false;
   if (rule.check && !rule.check(own)) return false;
   return !rule.allowed || rule.allowed.some((allowed) => allowed.split(" ").every((part, i) => own[i] === part));
 };

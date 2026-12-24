@@ -4,6 +4,7 @@ export type PlatformId =
   | "vercel"
   | "aws-static"
   | "aws-amplify"
+  | "aws-lambda"
 
 export type Recommendation = {
   platform: PlatformId;
@@ -23,6 +24,7 @@ export const PLATFORMS: Record<PlatformId, Platform> = {
   "vercel": { name: "Vercel", idleCost: "$0 on Hobby (personal, non-commercial use only), $20/month on Pro" },
   "aws-static": { name: "AWS S3 + CloudFront", idleCost: "about $0" },
   "aws-amplify": { name: "AWS Amplify", idleCost: "$0 on Basic, $20/month on Pro" },
+  "aws-lambda": { name: "AWS Lambda", idleCost: "about $0" },
 };
 
 type Score = { points: number; why: string[]; watchOut: string[] };
@@ -122,6 +124,34 @@ const RULES: Record<PlatformId, Rule> = {
       childProcesses: [20, "Other programs must be part of the function package"],
       heavyRuntime: [30, "Functions stop at 2 GB of memory and a 512 MB package"],
       longResponses: [15, "AI responses can pass the 60 second limit"],
+    });
+    return score;
+  },
+
+  "aws-lambda": (app) => {
+    if (!answersRequests(app.kind)) return null;
+
+    const isNode = app.runtime === "Node.js";
+    const score: Score = {
+      points: app.kind === "web-app" ? 55 : 76,
+      why: [
+        isNode
+          ? "Lambda Web Functions run a normal Node HTTP server and scale to zero"
+          : "A container image on Lambda scales to zero",
+      ],
+      watchOut: [
+        isNode
+          ? "Web Functions launched in October 2026 in five regions and run on Arm only"
+          : "Needs a Dockerfile with the Lambda Web Adapter, and has cold starts",
+      ],
+    };
+    if (!isNode) score.points -= 8;
+    applyNeeds(score, app.needs, {
+      websockets: [60, "Lambda can't hold WebSocket connections open for an ordinary server"],
+      localDisk: [50, "Local files don't persist"],
+      backgroundWork: [45, "Nothing runs between requests, so background work needs a separate service"],
+      childProcesses: [15, "Other programs must be part of the package"],
+      heavyRuntime: [10, "Large dependencies need the container route and slow down cold starts"],
     });
     return score;
   },

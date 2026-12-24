@@ -39,6 +39,8 @@ const SECRET_CONTENT: { label: string; pattern: RegExp }[] = [
   { label: "a GitHub token", pattern: /\b(gh[pousr]_[A-Za-z0-9]{36,}|github_pat_[A-Za-z0-9_]{40,})/ },
   { label: "a live Stripe key", pattern: /\b[sr]k_live_[A-Za-z0-9]{16,}/ },
   { label: "a Slack token", pattern: /\bxox[abeoprs]-[A-Za-z0-9-]{10,}/ },
+  { label: "a Google API key", pattern: /\bAIza[0-9A-Za-z_-]{35}\b/ },
+  { label: "an OpenAI or Anthropic key", pattern: /\bsk-(proj-|ant-)?[A-Za-z0-9_-]{32,}/ },
 ];
 
 export function findSecretInContent(content: string): string | null {

@@ -1,4 +1,5 @@
 import type { ApprovalRisk } from "@easycode/shared";
+import { isSecretFile } from "./secret-files";
 
 // Decides which commands run without asking. Only commands recognised as
 // reading or building pass; everything else goes to the user, including
@@ -107,6 +108,14 @@ const AWS_READS: Record<string, RegExp> = {
   "configure": /^(list|list-profiles)$/,
 };
 
+// Git expands wildcards itself, and a revision can stand in front of the
+// path, as in HEAD:.env
+function showsNoSecretFile(args: string[]): boolean {
+  return !args.some(
+    (arg) => !arg.startsWith("-") && (/[*?[]/.test(arg) || isSecretFile(arg.split(":").at(-1)!)),
+  );
+};
+
 const SCRIPT_NAMES = /^(build|test|lint|typecheck|type-check|check|format|format:check|test:\w+|build:\w+|lint:\w+)$/;
 
 const RULES: Record<string, Rule> = {
@@ -142,7 +151,9 @@ const RULES: Record<string, Rule> = {
   },
   git: {
     allowed: ["status", "log", "diff", "show", "rev-parse", "ls-files", "remote -v", "remote get-url", "branch --show-current", "branch --list", "branch -a", "branch -vv"],
-    forbidden: /^(--output|-O|--ext-diff|--textconv|--exec-path|--open-files-in-pager)(=|$)/,
+    // --no-index compares any two files, inside the repository or not
+    forbidden: /^(--output|-O|--ext-diff|--textconv|--exec-path|--open-files-in-pager|--no-index)(=|$)/,
+    check: showsNoSecretFile,
   },
   cdk: { allowed: ["synth", "diff", "ls", "list", "doctor"] },
   ls: {},

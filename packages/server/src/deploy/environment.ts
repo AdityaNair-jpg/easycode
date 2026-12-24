@@ -7,6 +7,19 @@ const OWN_ENV_FILES = [
   resolve(process.cwd(), ".env"),
 ];
 
+// Commands that would otherwise stop and wait for a keypress or open a pager
+const NON_INTERACTIVE_ENV = {
+  TERM: "dumb",
+  NO_COLOR: "1",
+  AWS_PAGER: "",
+  PAGER: "cat",
+  GIT_PAGER: "cat",
+  GIT_TERMINAL_PROMPT: "0",
+  GH_PROMPT_DISABLED: "1",
+  TF_INPUT: "0",
+  TF_IN_AUTOMATION: "1",
+};
+
 // The server loads easyCode's own .env, and most tools let a variable that is
 // already set win over the project's .env file. Without this, a migration run
 // for the user's project would connect to easyCode's DATABASE_URL.
@@ -18,5 +31,5 @@ export function deployEnvironment(
     if (!existsSync(file)) continue;
     for (const key of Object.keys(parse(readFileSync(file)))) delete env[key];
   }
-  return env;
+  return { ...env, ...NON_INTERACTIVE_ENV };
 };

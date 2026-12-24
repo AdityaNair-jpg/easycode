@@ -400,11 +400,12 @@ export function InputBar({ onSubmit, disabled = false }: Props) {
         mode,
         setMode,
         setModel,
+        submit: onSubmit,
       });
     } else {
       textarea.insertText(command.value + " ");
     }
-  }, [renderer, toast, dialog, navigate, mode, setMode, setModel]);
+  }, [renderer, toast, dialog, navigate, mode, setMode, setModel, onSubmit]);
 
   const handleCommandExecute = useCallback(
     (index: number) => {

@@ -11,6 +11,7 @@ export type CommandContext = {
   mode: Mode;
   setMode: (mode: Mode) => void;
   setModel: (model: SupportedChatModelId) => void;
+  submit: (text: string, mode?: Mode) => void;
 };
 
 export type Command = {

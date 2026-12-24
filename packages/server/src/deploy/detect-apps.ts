@@ -133,6 +133,11 @@ const OTHER_RUNTIMES: OtherRuntime[] = [
       { pattern: /gem ["']sinatra["']/, name: "Sinatra", kind: "server" },
     ],
   },
+  {
+    manifest: /(^|\/)composer\.json$/,
+    runtime: "PHP",
+    frameworks: [{ pattern: /"laravel\/framework"/, name: "Laravel", kind: "server" }],
+  },
 ];
 
 // Code that starts a server without a framework

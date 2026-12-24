@@ -130,6 +130,13 @@ const RULES: Record<string, Rule> = {
     // --push and --output can publish, --secret and --ssh hand credentials over
     forbidden: /^(--push|--output|-o|--secret|--ssh|--allow|--builder|--cache-to|--build-context)(=|$)|:\/\/|^git@/,
   },
+  gh: {
+    allowed: [
+      "auth status", "run list", "run view", "run watch", "workflow list", "workflow view",
+      "pr list", "pr view", "pr status", "pr checks", "repo view", "secret list", "release list",
+    ],
+    forbidden: /^(--show-token|-t|--web|-w)(=|$)/,
+  },
 };
 
 // Filters that can only be given the output of the command before them

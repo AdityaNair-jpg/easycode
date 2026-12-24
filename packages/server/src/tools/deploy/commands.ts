@@ -29,7 +29,7 @@ export function createRunCommandTool({ cwd, sessionId, requestApproval }: Deploy
     execute: async ({ command, reason, waitSeconds: seconds }, { abortSignal }) => {
       const assessment = assessCommand(
         command,
-        /\b(npm|pnpm|yarn|bun)\b/.test(command) ? await findDeployingScripts(cwd) : undefined,
+        /npm|pnpm|yarn|bun|npx/.test(command.replace(/["'\\]/g, "")) ? await findDeployingScripts(cwd) : undefined,
       );
       if (assessment.risk === "refused") return { error: assessment.why };
 

@@ -126,3 +126,29 @@ function describe(entry: TrackedCommand): CommandReport {
   };
 };
 
+// Waits for the command to finish, for the time to run out, or for the reply
+// to be interrupted, whichever comes first
+export async function waitForCommand(
+  { sessionId, id, seconds, signal }: {
+    sessionId: string;
+    id: string;
+    seconds: number;
+    signal?: AbortSignal;
+  },
+): Promise<CommandReport | null> {
+  const entry = findCommand(sessionId, id);
+  if (!entry) return null;
+
+  const { promise: enough, resolve } = Promise.withResolvers<void>();
+  const timer = setTimeout(resolve, seconds * 1000);
+  const onAbort = () => resolve();
+  signal?.addEventListener("abort", onAbort);
+  if (signal?.aborted) resolve();
+
+  await Promise.race([entry.finished, enough]);
+  clearTimeout(timer);
+  signal?.removeEventListener("abort", onAbort);
+
+  return describe(entry);
+};
+

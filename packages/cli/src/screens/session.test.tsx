@@ -214,3 +214,25 @@ test("the question goes away when the reply ends", async () => {
   expect(screen()).toContain("still works");
 });
 
+test("shows hidden characters instead of obeying them", async () => {
+  await startReply();
+  await stream(approval("a1", "echo safe\u001b[2K\u202e; rm x"));
+  expect(screen()).toContain("echo safe\\u001b[2K\\u202e; rm x");
+});
+
+test("a long command can be read to its end, even on a small terminal", async () => {
+  await startReply({ width: 60, height: 22 });
+  await stream(approval("a1", `echo start ${"x".repeat(800)} rm-at-the-end`));
+  expect(screen()).toContain("echo start");
+  expect(screen()).toContain("read all");
+  expect(screen()).toContain("Don't run");
+  expect(screen()).not.toContain("rm-at-the-end");
+  // The scrollbar must not cover the text
+  expect(screen().match(/x+/g)?.join("").length).toBeGreaterThan(130);
+
+  for (let row = 0; row < 20; row++) app.mockInput.pressArrow("down");
+  await settle();
+  expect(screen()).toContain("rm-at-the-end");
+  await press("RETURN");
+  expect(answers).toEqual([{ approvalId: "a1", approved: false }]);
+});

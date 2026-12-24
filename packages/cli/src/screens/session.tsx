@@ -6,6 +6,7 @@ import prettyMs from "pretty-ms";
 import { messagePartsSchema, type SupportedChatModelId } from "@easycode/shared";
 import type { InferResponseType } from "hono/client";
 import { SessionShell } from "../components/session-shell";
+import { ApprovalPrompt } from "../components/approval-prompt";
 import { 
   UserMessage, 
   BotMessage, 
@@ -91,7 +92,15 @@ function SessionChat({ session }: { session: SessionData }) {
   const [initialMessages] = useState(() => mapDbMessages(session.messages));
   const { mode, model } = usePromptConfig();
   const { isTopLayer } = useKeyboardLayer();
-  const { messages, streaming, submit, abort, interrupt } = useChat(session.id, initialMessages);
+  const toast = useToast();
+  const {
+    messages,
+    streaming,
+    submit,
+    abort,
+    interrupt,
+    answerApproval,
+  } = useChat(session.id, initialMessages);
 
   // Stop the pending reply when the user leaves this session.
   useEffect(() => {
@@ -106,9 +115,31 @@ function SessionChat({ session }: { session: SessionData }) {
     }
   });
 
+  const approvals = streaming.status === "streaming" ? streaming.approvals : [];
+  const approval = approvals[0];
+
+  const handleAnswer = async (approvalId: string, approved: boolean) => {
+    try {
+      await answerApproval(approvalId, approved);
+    } catch (error) {
+      toast.show({
+        variant: "error",
+        message: error instanceof Error ? error.message : "Failed to send your answer",
+      });
+    }
+  };
+
   return (
     <SessionShell
       onSubmit={(text, submitMode = mode) => submit({ userText: text, mode: submitMode, model })}
+      prompt={approval && (
+        <ApprovalPrompt
+          key={approval.approvalId}
+          request={approval}
+          waiting={approvals.length - 1}
+          onAnswer={(approved) => void handleAnswer(approval.approvalId, approved)}
+        />
+      )}
       loading={streaming.status === "streaming"}
       interruptible={streaming.status === "streaming"}
     >

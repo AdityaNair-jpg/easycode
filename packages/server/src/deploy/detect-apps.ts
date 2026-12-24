@@ -45,6 +45,10 @@ type Framework = { dependency: string; name: string; kind: AppKind };
 
 // First match wins, so the more specific come first
 const APP_SHELLS: Framework[] = [
+  { dependency: "expo", name: "Expo", kind: "desktop-or-mobile" },
+  { dependency: "react-native", name: "React Native", kind: "desktop-or-mobile" },
+  { dependency: "electron", name: "Electron", kind: "desktop-or-mobile" },
+  { dependency: "@tauri-apps/api", name: "Tauri", kind: "desktop-or-mobile" },
 ];
 
 const SITE_FRAMEWORKS: Framework[] = [

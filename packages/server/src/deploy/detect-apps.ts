@@ -19,6 +19,7 @@ export type AppNeeds = {
   backgroundWork?: string;
   localDisk?: string;
   heavyRuntime?: string;
+  childProcesses?: string;
 };
 
 export type DetectedApp = {
@@ -170,11 +171,13 @@ const NEED_PACKAGES: Record<keyof AppNeeds, string[]> = {
     "puppeteer", "playwright", "fluent-ffmpeg", "ffmpeg-static", "@tensorflow/tfjs-node",
     "torch", "tensorflow", "transformers", "opencv-python",
   ],
+  childProcesses: [],
 };
 
 const NEED_CODE: Partial<Record<keyof AppNeeds, { pattern: RegExp; evidence: string }>> = {
   websockets: { pattern: /\bnew WebSocketServer\s*\(|Bun\.serve\s*\([\s\S]{0,2000}?\bwebsocket\s*:|@\w+\.websocket\s*\(/, evidence: "opens a WebSocket server" },
   localDisk: { pattern: /from\s+["'](bun|node):sqlite["']|provider\s*=\s*"sqlite"|django\.db\.backends\.sqlite3/, evidence: "uses SQLite" },
+  childProcesses: { pattern: /\bBun\.spawn(Sync)?\s*\(|from\s+["'](node:)?child_process["']|require\(["'](node:)?child_process["']\)|\bsubprocess\.(run|Popen|call)\s*\(/, evidence: "starts other programs" },
 };
 
 const DATABASE_PACKAGES: Record<string, string[]> = {

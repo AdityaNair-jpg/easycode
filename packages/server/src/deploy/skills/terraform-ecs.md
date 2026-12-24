@@ -382,11 +382,12 @@ output "log_group" {
 
 The image repository has to exist before the image, and the image before the service can start:
 
-1. Plan and apply with `-var name=APP -var image_tag=none -var desired_count=0`.
+0. Write this app's `name`, `region`, `container_port` and `health_check_path` into the `default` of those variables. Terraform forgets `-var` values between runs, so a value passed only once would silently go back.
+1. Plan and apply with `-var image_tag=none -var desired_count=0`.
 2. Build and push the image, tagged with the commit (see `aws-ecs`). The repository address is in `terraform output`.
 3. Plan and apply with `-var image_tag=COMMIT -var desired_count=1`.
 
-Roll back by applying the previous `image_tag`.
+Roll back by applying the previous `image_tag` with the same `desired_count`.
 
 ## Pitfalls
 

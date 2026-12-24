@@ -1,4 +1,5 @@
 /// <reference path="./markdown.d.ts" />
+import awsAmplify from "./aws-amplify.md" with { type: "text" };
 import awsStatic from "./aws-static.md" with { type: "text" };
 import vercel from "./vercel.md" with { type: "text" };
 
@@ -7,6 +8,7 @@ type Skill = { summary: string; instructions: string };
 export const SKILLS = {
   "vercel": { summary: "Deploy to Vercel: link, variables, preview, production, rollback", instructions: vercel },
   "aws-static": { summary: "Static sites on S3 and CloudFront", instructions: awsStatic },
+  "aws-amplify": { summary: "Next.js, Nuxt, Astro or SvelteKit on AWS Amplify", instructions: awsAmplify },
 } satisfies Record<string, Skill>;
 
 export type SkillName = keyof typeof SKILLS;

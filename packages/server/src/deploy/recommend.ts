@@ -159,6 +159,7 @@ const RULES: Record<PlatformId, Rule> = {
       backgroundWork: [45, "Nothing runs between requests, so background work needs a separate service"],
       childProcesses: [15, "Other programs must be part of the package"],
       heavyRuntime: [10, "Large dependencies need the container route and slow down cold starts"],
+      longResponses: [5, "Requests stop after 30 seconds unless the timeout is raised, to 15 minutes at most"],
     });
     return score;
   },

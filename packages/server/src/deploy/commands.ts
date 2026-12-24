@@ -32,11 +32,18 @@ export type CommandReport = {
 
 const MAX_STORED_OUTPUT = 200_000;
 const MAX_REPORTED_OUTPUT = 16_000;
+const KEEP_FINISHED_MS = 60 * 60_000;
 const STOP_GRACE_MS = 15_000;
 const LAST_OUTPUT_GRACE_MS = 500;
 
 const commands = new Map<string, TrackedCommand>();
 let nextId = 1;
+
+function forgetOldCommands() {
+  for (const [id, entry] of commands) {
+    if (entry.finishedAt && Date.now() - entry.finishedAt > KEEP_FINISHED_MS) commands.delete(id);
+  }
+};
 
 // The end of a deploy log is the useful part, so that is what is kept
 function appendOutput(entry: TrackedCommand, chunk: string) {
@@ -61,6 +68,8 @@ export function startCommand(
   if (!existsSync(cwd)) {
     return { error: `The project folder no longer exists: ${cwd}.` };
   }
+
+  forgetOldCommands();
 
   const child = spawn(shell.executable, ["-c", command], {
     cwd,

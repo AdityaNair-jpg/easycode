@@ -405,6 +405,26 @@ export function useChat(
     });
   }, [runStream, sessionId, updateMessages, stopActiveStream]);
 
+  // Answers one waiting command. It stays on screen until the server has the
+  // answer, so a failed request can simply be tried again.
+  const answerApproval = useCallback(async (approvalId: string, approved: boolean) => {
+    const activeStream = activeStreamRef.current;
+    if (!activeStream) return;
+
+    const response = await apiClient.chat[":sessionId"].approvals[":approvalId"].$post({
+      param: { sessionId, approvalId },
+      json: { approved },
+    });
+    // 404 means the server is no longer waiting, so there is nothing to retry
+    if (!response.ok && response.status !== 404) {
+      throw new Error(await getErrorMessage(response));
+    }
+
+    emitUpdate(activeStream.requestId, {
+      approvals: activeStream.approvals.filter((a) => a.approvalId !== approvalId),
+    });
+  }, [emitUpdate, sessionId]);
+
   const abort = useCallback(() => {
     stopActiveStream(false);
   }, [stopActiveStream]);
@@ -413,5 +433,5 @@ export function useChat(
     stopActiveStream(true);
   }, [stopActiveStream]);
 
-  return { messages, streaming, submit, abort, interrupt };
+  return { messages, streaming, submit, abort, interrupt, answerApproval };
 };

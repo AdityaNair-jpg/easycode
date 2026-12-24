@@ -175,5 +175,22 @@ describe("deploy mode", () => {
     expect(resultOf(events, "runCommand")).toContain('"exitCode":0');
   }, 20_000);
 
+  test("takes an answer only from the owner, for that session, once", async () => {
+    const id = newSession();
+    const statuses: number[] = [];
+    await send(id, [runCommand(NEEDS_APPROVAL)], {
+      onApproval: async (approvalId) => {
+        const path = `${id}/approvals/${approvalId}`;
+        statuses.push((await post(path, { approved: true }, { user: "someone else" })).status);
+        statuses.push((await post(`${newSession()}/approvals/${approvalId}`, { approved: true })).status);
+        statuses.push((await post(path, { approved: "yes" })).status);
+        statuses.push((await post(path, { approved: false })).status);
+        statuses.push((await post(path, { approved: true })).status);
+      },
+    });
+    await Bun.sleep(100);
+    expect(statuses).toEqual([404, 404, 400, 200, 404]);
+  }, 20_000);
+
 });
 

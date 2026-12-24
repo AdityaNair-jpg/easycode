@@ -106,6 +106,16 @@ const OTHER_RUNTIMES: OtherRuntime[] = [
       { pattern: /^\s*["']?celery\b/im, name: "Celery", kind: "worker" },
     ],
   },
+  {
+    manifest: /(^|\/)go\.mod$/,
+    runtime: "Go",
+    frameworks: [
+      { pattern: /gin-gonic\/gin\b/, name: "Gin", kind: "server" },
+      { pattern: /labstack\/echo\b/, name: "Echo", kind: "server" },
+      { pattern: /gofiber\/fiber\b/, name: "Fiber", kind: "server" },
+      { pattern: /go-chi\/chi\b/, name: "chi", kind: "server" },
+    ],
+  },
 ];
 
 // Code that starts a server without a framework

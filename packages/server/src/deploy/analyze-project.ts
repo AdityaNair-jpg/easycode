@@ -43,6 +43,7 @@ const SETUP_FILES: [pattern: RegExp, label: string][] = [
   [/(^|\/)samconfig\.toml$/, "AWS SAM"],
   [/(^|\/)sst\.config\.ts$/, "SST"],
   [/(^|\/)serverless\.(ya?ml|ts|json)$/, "Serverless Framework"],
+  [/(^|\/)(amplify\.(ya?ml|jsonc))$/, "AWS Amplify"],
 ];
 
 const VARIABLE_USES = [

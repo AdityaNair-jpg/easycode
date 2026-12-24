@@ -56,6 +56,8 @@ const SETUP_FILES: [pattern: RegExp, label: string][] = [
 const VARIABLE_USES = [
   /\bprocess\.env\.([A-Z][A-Z0-9_]*)\b/g,
   /\bprocess\.env\[["']([A-Z][A-Z0-9_]*)["']\]/g,
+  /\bimport\.meta\.env\.([A-Z][A-Z0-9_]*)\b/g,
+  /\bBun\.env\.([A-Z][A-Z0-9_]*)\b/g,
 ];
 
 // Set by the platform or the tools, so nobody has to provide them

@@ -33,3 +33,10 @@ export function isUncommittableFile(path: string): boolean {
   return isSecretFile(path) || /\.tfvars(\.json)?$/i.test(name) || /(^|\.)tfplan$/i.test(name);
 };
 
+const SECRET_CONTENT: { label: string; pattern: RegExp }[] = [
+  { label: "an AWS access key", pattern: /\b(AKIA|ASIA)[0-9A-Z]{16}\b/ },
+];
+
+export function findSecretInContent(content: string): string | null {
+  return SECRET_CONTENT.find(({ pattern }) => pattern.test(content))?.label ?? null;
+};

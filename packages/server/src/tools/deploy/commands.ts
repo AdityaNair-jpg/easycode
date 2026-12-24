@@ -62,3 +62,25 @@ export function createCheckCommandTool({ sessionId }: DeployContext) {
       { error: `There is no command ${id} in this session. It may have finished long ago, or the server restarted.` },
   });
 };
+
+export function createStopCommandTool({ sessionId, requestApproval }: DeployContext) {
+  return tool({
+    description:
+      "Stop a running command. Stopping a deployment halfway can leave it broken or locked, so only do this when the user asks or the command is clearly stuck. The user decides.",
+    inputSchema: z.object({
+      id: z.string().describe('The id runCommand returned, e.g. "cmd-3"'),
+      reason: z.string().describe("One plain sentence the user reads before agreeing"),
+    }),
+    execute: async ({ id, reason }, { abortSignal }) => {
+      const running = getRunningCommands(sessionId).find((command) => command.id === id);
+      if (!running) return { error: `${id} is not running.` };
+
+      const approved = await requestApproval(
+        { command: `Stop ${id}: ${running.command}`, reason, risk: "destructive" },
+        abortSignal,
+      );
+      if (!approved) return { denied: true as const, message: "The user chose to leave it running." };
+      return stopCommand(sessionId, id);
+    },
+  });
+};

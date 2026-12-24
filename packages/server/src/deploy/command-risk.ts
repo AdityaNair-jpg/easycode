@@ -249,7 +249,9 @@ const TERRAFORM: Rule = {
     "workspace list", "workspace show", "state list", "output", "show",
   ],
   // -json and -raw print sensitive values that are otherwise masked
-  forbidden: /^--?(json|raw|migrate-state|force-copy|from-module|plugin-dir)(=|$)/,
+  forbidden: /^--?(json|raw|show-sensitive|migrate-state|force-copy|from-module|plugin-dir)(=|$)/,
+  // So does naming one output
+  check: ([command, ...rest]) => command !== "output" || rest.every((arg) => arg.startsWith("-")),
 };
 
 // Filters that can only be given the output of the command before them

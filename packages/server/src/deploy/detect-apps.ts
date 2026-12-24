@@ -93,6 +93,19 @@ type OtherRuntime = {
 };
 
 const OTHER_RUNTIMES: OtherRuntime[] = [
+  {
+    manifest: /(^|\/)(requirements\.txt|pyproject\.toml|Pipfile)$/,
+    runtime: "Python",
+    frameworks: [
+      { pattern: /^\s*["']?django\b/im, name: "Django", kind: "server" },
+      { pattern: /^\s*["']?fastapi\b/im, name: "FastAPI", kind: "server" },
+      { pattern: /^\s*["']?flask\b/im, name: "Flask", kind: "server" },
+      { pattern: /^\s*["']?starlette\b/im, name: "Starlette", kind: "server" },
+      { pattern: /^\s*["']?streamlit\b/im, name: "Streamlit", kind: "server" },
+      { pattern: /^\s*["']?gradio\b/im, name: "Gradio", kind: "server" },
+      { pattern: /^\s*["']?celery\b/im, name: "Celery", kind: "worker" },
+    ],
+  },
 ];
 
 // Code that starts a server without a framework

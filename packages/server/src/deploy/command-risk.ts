@@ -95,6 +95,7 @@ const AWS_READS: Record<string, RegExp> = {
   "cloudfront": /^(get-(distribution|invalidation)|list-(distributions|invalidations)|wait)$/,
   "s3": /^ls$/,
   "s3api": /^(list-buckets|get-bucket-(location|policy|versioning|encryption)|get-public-access-block|head-bucket)$/,
+  "rds": /^(describe-db-(instances|clusters|subnet-groups|engine-versions)|wait)$/,
 };
 
 const RULES: Record<string, Rule> = {

@@ -35,6 +35,7 @@ const LOCKFILES: [file: string, manager: string][] = [
 ];
 
 const SETUP_FILES: [pattern: RegExp, label: string][] = [
+  [/(^|\/)vercel\.(json|toml|ts)$/, "Vercel configuration"],
 ];
 
 const VARIABLE_USES = [

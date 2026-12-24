@@ -25,3 +25,11 @@ export function isSecretFile(path: string): boolean {
   return SECRET_NAMES.some((pattern) => pattern.test(name));
 };
 
+// Fine for the agent to work with, but they often carry secrets, so they
+// stay out of commits
+export function isUncommittableFile(path: string): boolean {
+  const name = fileName(path);
+  if (TEMPLATE_SUFFIX.test(name)) return false;
+  return isSecretFile(path) || /\.tfvars(\.json)?$/i.test(name) || /(^|\.)tfplan$/i.test(name);
+};
+

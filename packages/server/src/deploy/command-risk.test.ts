@@ -100,3 +100,28 @@ describe("asks first", () => {
   });
 });
 
+describe("warns that it can delete", () => {
+  test.each([
+    "terraform destroy -auto-approve",
+    "terraform apply -destroy",
+    "terraform state rm aws_instance.x",
+    "aws s3 rb s3://bucket --force",
+    "aws s3 sync dist s3://bucket --delete",
+    "aws cloudformation delete-stack --stack-name x",
+    "aws ec2 terminate-instances --instance-ids i-1",
+    "vercel remove app --yes",
+    "git push --force",
+    "git push -f origin main",
+    "rm -rf dist",
+    "npx prisma migrate reset",
+  ])("%s", (command) => {
+    expect(risk(command)).toBe("destructive");
+  });
+
+  test("but not for an ordinary deployment", () => {
+    expect(risk("vercel deploy --prod --yes")).toBe("change");
+    expect(risk("terraform apply tfplan")).toBe("change");
+    expect(risk("git push origin main")).toBe("change");
+  });
+});
+

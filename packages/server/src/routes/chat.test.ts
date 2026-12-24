@@ -153,5 +153,27 @@ describe("deploy mode", () => {
     expect(messages.filter(({ role }) => role === "USER").map(({ content }) => content)).toEqual(["Deploy this", "Deploy this"]);
   }, 20_000);
 
+  test("runs a command only after the user agrees", async () => {
+    const id = newSession();
+    const events = await send(id, [runCommand(NEEDS_APPROVAL)], { onApproval: answer(id, true) });
+    expect(events.find((event) => event.type === "approval-request")).toMatchObject({
+      command: NEEDS_APPROVAL, reason: "To try it", risk: "change",
+    });
+    expect(resultOf(events, "runCommand")).toContain("it ran");
+  }, 20_000);
+
+  test("doesn't run it after a no", async () => {
+    const id = newSession();
+    const result = resultOf(await send(id, [runCommand(NEEDS_APPROVAL)], { onApproval: answer(id, false) }), "runCommand");
+    expect(result).toContain("denied");
+    expect(result).not.toContain("exitCode");
+  }, 20_000);
+
+  test("doesn't ask about commands that only read", async () => {
+    const events = await send(newSession(), [runCommand("node --version")]);
+    expect(events.some((event) => event.type === "approval-request")).toBe(false);
+    expect(resultOf(events, "runCommand")).toContain('"exitCode":0');
+  }, 20_000);
+
 });
 

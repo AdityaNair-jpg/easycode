@@ -299,6 +299,8 @@ export function InputBar({ onSubmit, disabled = false }: Props) {
   } = useCommandMenu();
 
   const showMentionMenu = activeMention !== null;
+  const canType =
+    !disabled && (isTopLayer("base") || isTopLayer("command") || isTopLayer("mention"));
 
   const closeMentionMenu = useCallback(() => {
     activeMentionRef.current = null;
@@ -597,10 +599,11 @@ export function InputBar({ onSubmit, disabled = false }: Props) {
           )}
           <textarea
             ref={textareaRef}
-            focused={
-              !disabled && 
-              (isTopLayer("base") || isTopLayer("command") || isTopLayer("mention"))
-            }
+            focused={canType}
+            onMouseDown={(event) => {
+              // A click would focus it while something else has the keyboard
+              if (!canType) event.preventDefault();
+            }}
             keyBindings={TEXTAREA_KEY_BINDINGS}
             onContentChange={handleTextareaContentChange}
             placeholder={`Ask anything... "Fix a bug in the database"`}

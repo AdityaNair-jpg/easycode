@@ -49,6 +49,8 @@ const SETUP_FILES: [pattern: RegExp, label: string][] = [
   [/(^|\/)render\.ya?ml$/, "Render"],
   [/(^|\/)railway\.(json|toml)$/, "Railway"],
   [/(^|\/)wrangler\.(toml|jsonc?)$/, "Cloudflare Workers"],
+  [/^\.github\/workflows\/.+\.ya?ml$/, "GitHub Actions"],
+  [/^\.gitlab-ci\.ya?ml$/, "GitLab CI"],
 ];
 
 const VARIABLE_USES = [

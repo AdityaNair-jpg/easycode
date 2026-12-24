@@ -158,6 +158,10 @@ function classifyNodeApp(
   const site = find(SITE_FRAMEWORKS);
   if (site) {
     let kind = site.kind;
+    if (site.name === "Next.js" && /output\s*:\s*["']export["']/.test(config(/(^|\/)next\.config\.\w+$/))) kind = "static-site";
+    if (site.name === "SvelteKit" && "@sveltejs/adapter-static" in dependencies) kind = "static-site";
+    if (site.name === "React Router" && /\bssr\s*:\s*false/.test(config(/(^|\/)react-router\.config\.\w+$/))) kind = "static-site";
+    if (site.name === "Astro" && ["vercel", "node", "netlify", "cloudflare"].some((adapter) => `@astrojs/${adapter}` in dependencies)) kind = "web-app";
     return { kind, framework: site.name };
   }
 

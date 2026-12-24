@@ -18,6 +18,7 @@ export type AppNeeds = {
   websockets?: string;
   backgroundWork?: string;
   localDisk?: string;
+  heavyRuntime?: string;
 };
 
 export type DetectedApp = {
@@ -165,6 +166,10 @@ const NEED_PACKAGES: Record<keyof AppNeeds, string[]> = {
     "celery", "rq", "dramatiq", "apscheduler", "sidekiq", "discord.js", "telegraf",
   ],
   localDisk: ["better-sqlite3", "sqlite3", "multer", "lowdb", "nedb"],
+  heavyRuntime: [
+    "puppeteer", "playwright", "fluent-ffmpeg", "ffmpeg-static", "@tensorflow/tfjs-node",
+    "torch", "tensorflow", "transformers", "opencv-python",
+  ],
 };
 
 const NEED_CODE: Partial<Record<keyof AppNeeds, { pattern: RegExp; evidence: string }>> = {

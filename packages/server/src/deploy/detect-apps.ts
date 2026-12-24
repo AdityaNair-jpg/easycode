@@ -185,6 +185,8 @@ const NEED_CODE: Partial<Record<keyof AppNeeds, { pattern: RegExp; evidence: str
   childProcesses: { pattern: /\bBun\.spawn(Sync)?\s*\(|from\s+["'](node:)?child_process["']|require\(["'](node:)?child_process["']\)|\bsubprocess\.(run|Popen|call)\s*\(/, evidence: "starts other programs" },
 };
 
+const HOSTED_SQLITE = ["@prisma/adapter-libsql", "@libsql/client", "@prisma/adapter-d1"];
+
 const DATABASE_PACKAGES: Record<string, string[]> = {
   PostgreSQL: ["pg", "postgres", "@prisma/adapter-pg", "@neondatabase/serverless", "@vercel/postgres", "psycopg", "psycopg2", "psycopg2-binary", "asyncpg", "lib/pq", "jackc/pgx"],
   MySQL: ["mysql", "mysql2", "pymysql", "mysqlclient"],
@@ -234,7 +236,11 @@ function findNeeds(hasPackage: (name: string) => boolean, allSources: SourceFile
       continue;
     }
     const code = NEED_CODE[need];
-    const source = code && sources.find(({ content }) => code.pattern.test(content));
+    // Prisma calls a hosted Turso or D1 database "sqlite" as well
+    const isHosted = need === "localDisk" && HOSTED_SQLITE.some(hasPackage);
+    const source = code && sources.find(
+      ({ path, content }) => !(isHosted && path.endsWith(".prisma")) && code.pattern.test(content),
+    );
     if (source) needs[need] = `${code.evidence} (${source.path})`;
   }
   return needs;

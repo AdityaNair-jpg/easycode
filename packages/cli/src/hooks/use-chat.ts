@@ -240,6 +240,13 @@ export function useChat(
           emitParts(activeStream.requestId, parts);
           break;
         }
+        case "approval-request": {
+          const { type: _, ...approval } = event;
+          emitUpdate(activeStream.requestId, {
+            approvals: [...activeStream.approvals, approval],
+          });
+          break;
+        }
         case "text-delta": {
           const last = parts[parts.length - 1];
           if (last && last.type === "text") {
@@ -284,7 +291,7 @@ export function useChat(
           break;
       }
     }
-  }, [updateMessages, emitParts, isActiveRequest]);
+  }, [updateMessages, emitParts, emitUpdate, isActiveRequest]);
 
   const runStream = useCallback(async (
     { mode, model, request }: RunStreamParams

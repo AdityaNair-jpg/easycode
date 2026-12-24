@@ -110,4 +110,11 @@ describe("commitChanges", () => {
     expect((await commit(["infra"])).error).toContain("Not committed");
   });
 
+  test.concurrent("allows templates and placeholders", async () => {
+    const { write, commit } = await repository();
+    await write(".env.example", "DATABASE_URL=postgresql://user:password@host:5432/dbname");
+    await write("main.tf", 'url = "postgres://${var.user}:${var.password}@${var.host}/app"');
+    expect(await commit([".env.example", "main.tf"])).toMatchObject({ success: true });
+  });
+
 });

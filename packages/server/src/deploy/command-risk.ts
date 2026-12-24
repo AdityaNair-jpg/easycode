@@ -309,7 +309,7 @@ function isAllowedByRule(rule: Rule, args: string[]): boolean {
   return !rule.allowed || rule.allowed.some((allowed) => allowed.split(" ").every((part, i) => own[i] === part));
 };
 
-function isSafePackageManager(args: string[], deployingScripts: ReadonlySet<string>): boolean {
+function isSafePackageManager(manager: string, args: string[], deployingScripts: ReadonlySet<string>): boolean {
   if (args.length === 1 && /^(--version|-v)$/.test(args[0]!)) return true;
 
   const [first = "", second = ""] = args;
@@ -319,11 +319,19 @@ function isSafePackageManager(args: string[], deployingScripts: ReadonlySet<stri
     return args.slice(1).every((arg) => /^--(frozen-lockfile|immutable|production|omit=dev|prod|no-audit|no-fund|ignore-scripts)$/.test(arg));
   }
 
+  if (manager === "pnpm" && first === "--filter" && /^[\w@/.-]+$/.test(second)) {
+    return isSafePackageManager(manager, args.slice(2), deployingScripts);
+  }
+
   const script = first === "run" ? second : first;
   const scriptArgs = args.slice(first === "run" ? 2 : 1);
   // `yarn build` and `bun run build` run a script; `bun build` is a bundler
-  if (first !== "run" && first !== "test") return false;
-  return SCRIPT_NAMES.test(script) && scriptArgs.length === 0 && !deployingScripts.has(script);
+  if (first !== "run" && first !== "test" && manager !== "yarn" && manager !== "pnpm") return false;
+  return (
+    SCRIPT_NAMES.test(script) &&
+    scriptArgs.every((arg) => /^(--workspace=[\w@/.-]+|--workspaces|--if-present|--silent)$/.test(arg)) &&
+    !deployingScripts.has(script)
+  );
 };
 
 function isSafeSegment({ words, readsPipe }: Segment, deployingScripts: ReadonlySet<string>): boolean {
@@ -336,7 +344,7 @@ function isSafeSegment({ words, readsPipe }: Segment, deployingScripts: Readonly
   // Nothing else here needs input, so being piped into is unexpected
   if (readsPipe) return false;
 
-  if (PACKAGE_MANAGERS.includes(program)) return isSafePackageManager(args, deployingScripts);
+  if (PACKAGE_MANAGERS.includes(program)) return isSafePackageManager(program, args, deployingScripts);
   if (program === "terraform" || program === "tofu") {
     const own = args[0]?.startsWith("-chdir=") ? args.slice(1) : args;
     return isAllowedByRule(TERRAFORM, own);

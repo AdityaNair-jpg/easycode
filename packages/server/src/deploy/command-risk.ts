@@ -141,6 +141,7 @@ const RULES: Record<string, Rule> = {
     allowed: ["status", "log", "diff", "show", "rev-parse", "ls-files", "remote -v", "remote get-url", "branch --show-current", "branch --list", "branch -a", "branch -vv"],
     forbidden: /^(--output|-O|--ext-diff|--textconv|--exec-path|--open-files-in-pager)(=|$)/,
   },
+  cdk: { allowed: ["synth", "diff", "ls", "list", "doctor"] },
 };
 
 // Filters that can only be given the output of the command before them

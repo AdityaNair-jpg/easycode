@@ -167,3 +167,27 @@ test("Ctrl+C says no instead of closing easyCode", async () => {
   expect(app.renderer.isDestroyed).toBe(false);
 });
 
+test("asks about several commands one at a time, each starting on no", async () => {
+  await startReply();
+  await stream(approval("a1", "first command"), approval("a2", "second command", "destructive"));
+  expect(screen()).toContain("first command");
+  expect(screen()).toContain("1 more waiting");
+  expect(screen()).not.toContain("second command");
+
+  await press("ARROW_RIGHT", "RETURN");
+  expect(screen()).toContain("second command");
+  expect(screen()).toContain("delete or replace");
+  await press("RETURN");
+  expect(answers).toEqual([{ approvalId: "a1", approved: true }, { approvalId: "a2", approved: false }]);
+});
+
+test("typing goes nowhere while a command waits, and works again afterwards", async () => {
+  await startReply();
+  await stream(approval("a1"));
+  await type("lost");
+  expect(screen()).not.toContain("lost");
+  await press("RETURN");
+  await type("kept");
+  expect(screen()).toContain("kept");
+});
+

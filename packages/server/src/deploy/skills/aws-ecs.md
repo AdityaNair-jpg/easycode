@@ -52,7 +52,7 @@ Secrets belong in Secrets Manager or SSM Parameter Store, referenced from the co
 
 - monitorDeployment with service `ecs` and `cluster/service`. `ROLLBACK_SUCCESSFUL` means the new version **failed**. Then `http` on the address.
 - Don't rely on `aws ecs wait services-stable`: it gives up after 10 minutes, and it also succeeds after a rollback to the old version.
-- Why tasks stop: `aws ecs list-tasks --cluster C --service-name S --desired-status STOPPED`, then `aws ecs describe-tasks --cluster C --tasks ARN`. App logs: `aws logs tail GROUP --since 15m`.
+- Why tasks stop: `aws ecs list-tasks --cluster C --service-name S --desired-status STOPPED`, then `aws ecs describe-tasks --cluster C --tasks ARN --query 'tasks[].[lastStatus,stoppedReason,containers[].[name,exitCode,reason]]'`. Without the query it also prints the containers' variables, so the user is asked first. App logs: `aws logs tail GROUP --since 15m`.
 - Undo a rollout in progress: `aws ecs stop-service-deployment --service-deployment-arn ARN --stop-type ROLLBACK`. One that finished: `aws ecs update-service --cluster C --service S --task-definition FAMILY:PREVIOUS`.
 - On the very first deployment there is nothing to roll back to, so a failing one just stalls.
 - Deleting an Express service also deletes its load balancer and certificate, for good.

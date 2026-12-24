@@ -247,6 +247,8 @@ const RULES: Record<string, Rule> = {
   cd: {},
   node: { check: (args) => args.length === 1 && /^(--version|-v)$/.test(args[0]!) },
   python: { check: (args) => args.length === 1 && /^(--version|-V)$/.test(args[0]!) },
+  python3: { check: (args) => args.length === 1 && /^(--version|-V)$/.test(args[0]!) },
+  true: {},
   go: { allowed: ["version", "build", "test", "vet"], forbidden: /^--?(exec|toolexec|vettool)(=|$)/ },
   cargo: { allowed: ["build", "test", "check", "clippy"], forbidden: /^--config(=|$)/ },
   tsc: {

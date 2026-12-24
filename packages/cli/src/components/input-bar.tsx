@@ -258,7 +258,8 @@ function FileMentionMenu({
 };
 
 type Props = {
-  onSubmit: (text: string) => void;
+  // mode overrides the selected one, for commands that switch and send at once
+  onSubmit: (text: string, mode?: Mode) => void;
   disabled?: boolean;
 };
 

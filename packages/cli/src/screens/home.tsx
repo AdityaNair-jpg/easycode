@@ -1,5 +1,6 @@
 import { useCallback } from "react";
 import { useNavigate } from "react-router";
+import type { Mode } from "@easycode/database/enums";
 import { Header } from "../components/header";
 import { InputBar } from "../components/input-bar";
 import { ModeHint } from "../components/mode-hint";
@@ -10,8 +11,8 @@ export function Home() {
   const { mode, model } = usePromptConfig();
 
   const handleSubmit = useCallback(
-    (text: string) => {
-      navigate("/sessions/new", { state: { message: text, mode, model } });
+    (text: string, submitMode: Mode = mode) => {
+      navigate("/sessions/new", { state: { message: text, mode: submitMode, model } });
     },
     [navigate, mode, model],
   );

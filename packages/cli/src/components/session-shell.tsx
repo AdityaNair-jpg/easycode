@@ -1,4 +1,5 @@
 import { useMemo, type ReactNode } from "react";
+import type { Mode } from "@easycode/database/enums";
 import { InputBar } from "./input-bar";
 import { Spinner } from "./spinner";
 import { ModeHint } from "./mode-hint";
@@ -6,7 +7,7 @@ import { ConversationScrollAccel } from "../lib/scroll-acceleration";
 
 type Props = {
   children?: ReactNode;
-  onSubmit: (text: string) => void;
+  onSubmit: (text: string, mode?: Mode) => void;
   inputDisabled?: boolean;
   loading?: boolean;
   interruptible?: boolean;

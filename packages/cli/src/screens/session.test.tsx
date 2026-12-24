@@ -191,3 +191,26 @@ test("typing goes nowhere while a command waits, and works again afterwards", as
   expect(screen()).toContain("kept");
 });
 
+test("a failed answer can be sent again", async () => {
+  await startReply();
+  await stream(approval("a1"));
+  answerStatus = 500;
+  await press("ARROW_RIGHT", "RETURN");
+  expect(screen()).toContain("Run this command?");
+  expect(screen()).toContain("Server trouble");
+
+  answerStatus = 200;
+  await press("RETURN");
+  expect(answers).toEqual([{ approvalId: "a1", approved: true }]);
+});
+
+test("the question goes away when the reply ends", async () => {
+  await startReply();
+  await stream(approval("a1"), { type: "error", message: "The model stopped" });
+  reply!.close();
+  await settle();
+  expect(screen()).not.toContain("Run this command?");
+  await type("still works");
+  expect(screen()).toContain("still works");
+});
+

@@ -6,6 +6,7 @@ export type PlatformId =
   | "aws-amplify"
   | "aws-lambda"
   | "aws-ecs"
+  | "aws-server";
 
 export type Recommendation = {
   platform: PlatformId;
@@ -27,6 +28,7 @@ export const PLATFORMS: Record<PlatformId, Platform> = {
   "aws-amplify": { name: "AWS Amplify", idleCost: "$0 on Basic, $20/month on Pro" },
   "aws-lambda": { name: "AWS Lambda", idleCost: "about $0" },
   "aws-ecs": { name: "AWS ECS on Fargate", idleCost: "about $36/month and up behind a load balancer, about $13/month for a worker without one" },
+  "aws-server": { name: "One AWS server (Lightsail or EC2)", idleCost: "about $5-10/month" },
 };
 
 type Score = { points: number; why: string[]; watchOut: string[] };
@@ -188,6 +190,20 @@ const RULES: Record<PlatformId, Rule> = {
     });
     if (app.hasDockerfile) score.points += 5;
     else score.watchOut.push("Needs a Dockerfile first");
+    return score;
+  },
+
+  "aws-server": (app) => {
+    if (!answersRequests(app.kind) && app.kind !== "worker") return null;
+    const score: Score = {
+      points: 42,
+      why: ["Cheapest way to keep one process always on"],
+      watchOut: ["You look after updates, backups and restarts, and one failure takes it down"],
+    };
+    if (app.needs.localDisk) {
+      score.points = 78;
+      score.why.unshift(`Its disk persists, which this app relies on: it ${app.needs.localDisk}`);
+    }
     return score;
   },
 };

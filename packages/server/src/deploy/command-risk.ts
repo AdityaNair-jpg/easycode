@@ -86,6 +86,10 @@ type Rule = {
   check?: (args: string[]) => boolean;
 };
 
+const AWS_READS: Record<string, RegExp> = {
+  "sts": /^get-caller-identity$/,
+};
+
 const RULES: Record<string, Rule> = {
   vercel: {
     globals: { "--cwd": true, "--scope": true, "-S": true, "--team": true, "-T": true, "--no-color": false, "--non-interactive": false },
@@ -96,6 +100,14 @@ const RULES: Record<string, Rule> = {
     forbidden: /^(--token|-t|--api|-A|--global-config|-Q|--local-config)(=|$)/,
     // `env ls --json` prints the values themselves
     check: (args) => !(args.includes("env") && args.some((arg) => /^(--json|--format|-F)(=|$)/.test(arg))),
+  },
+  aws: {
+    globals: {
+      "--profile": true, "--region": true, "--output": true, "--query": true, "--color": true,
+      "--no-cli-pager": false, "--no-paginate": false,
+    },
+    forbidden: /^--(endpoint-url|cli-input-json|cli-input-yaml|debug|no-verify-ssl|ca-bundle|cli-auto-prompt|generate-cli-skeleton)(=|$)|^(file|fileb):\/\//,
+    check: ([service = "", operation = ""]) => AWS_READS[service]?.test(operation) ?? false,
   },
 };
 

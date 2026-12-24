@@ -1,6 +1,6 @@
 import { runProgram } from "./run-program";
 
-export const MONITORED_SERVICES = ["vercel", "ecs", "cloudformation", "http"] as const;
+export const MONITORED_SERVICES = ["vercel", "ecs", "cloudformation", "cloudfront", "http"] as const;
 
 export type MonitorRequest = {
   service: (typeof MONITORED_SERVICES)[number];
@@ -113,6 +113,16 @@ async function checkCloudFormation(target: string, run: Run): Promise<MonitorSta
   return { state: "failed", detail: `${detail}\n${tail(events.stdout)}` };
 };
 
+async function checkCloudFront(target: string, run: Run): Promise<MonitorState> {
+  const result = await run([
+    "aws", "cloudfront", "get-distribution", "--id", target,
+    "--query", "Distribution.[Status,DomainName]", "--output", "text",
+  ]);
+  if (!result.ok) return { state: "unknown", detail: tail(result.stderr) };
+  const detail = result.stdout.trim();
+  return { state: detail.startsWith("Deployed") ? "succeeded" : "in_progress", detail };
+};
+
 async function checkHttp(target: string, signal?: AbortSignal): Promise<MonitorState> {
   const started = performance.now();
   try {
@@ -167,7 +177,7 @@ export async function monitorDeployment(
       current = await checkHttp(target, signal);
       successes = current.state === "succeeded" ? successes + 1 : 0;
     } else {
-      const check = { vercel: checkVercel, ecs: checkEcs, cloudformation: checkCloudFormation }[service];
+      const check = { vercel: checkVercel, ecs: checkEcs, cloudformation: checkCloudFormation, cloudfront: checkCloudFront }[service];
       current = await check(target, run);
     }
 

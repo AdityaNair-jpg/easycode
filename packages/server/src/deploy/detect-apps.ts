@@ -159,7 +159,7 @@ const OTHER_RUNTIMES: OtherRuntime[] = [
 ];
 
 // Code that starts a server without a framework
-const LISTENS = /\b(Bun\.serve\s*\(|createServer\s*\(|Deno\.serve\s*\(|http\.ListenAndServe\b)|export\s+default\s*\{[^}]*\bfetch\b/;
+const LISTENS = /\b(Bun\.serve\s*\(|createServer\s*\(|Deno\.serve\s*\(|http\.ListenAndServe\b)|export\s+default\s*\{(?:[^}]*[,{\n])?\s*(?:async\s+)?fetch\s*(?:[,:}]|\([^)]*\)\s*(?::\s*[\w<>\s|.]+)?\{)/;
 
 const NEED_PACKAGES: Record<keyof AppNeeds, string[]> = {
   websockets: [

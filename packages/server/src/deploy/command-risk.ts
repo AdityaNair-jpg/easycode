@@ -108,6 +108,22 @@ const AWS_READS: Record<string, RegExp> = {
   "configure": /^(list|list-profiles)$/,
 };
 
+// `git branch -vv -D x` still deletes, so nothing but listing options may
+// follow these two
+function listsOnly([command, ...args]: string[]): boolean {
+  if (command === "branch") {
+    return args.every(
+      (arg) =>
+        /^(--show-current|--list|--all|--remotes|--no-color|-[arv]+)$/.test(arg) ||
+        (args.includes("--list") && !arg.startsWith("-")),
+    );
+  }
+  if (command === "remote") {
+    return args.every((arg) => arg === "-v") || (args.length === 2 && args[0] === "get-url");
+  }
+  return true;
+};
+
 // Git expands wildcards itself, and a revision can stand in front of the
 // path, as in HEAD:.env
 function showsNoSecretFile(args: string[]): boolean {
@@ -150,10 +166,10 @@ const RULES: Record<string, Rule> = {
     forbidden: /^(--show-token|-t|--web|-w)(=|$)/,
   },
   git: {
-    allowed: ["status", "log", "diff", "show", "rev-parse", "ls-files", "remote -v", "remote get-url", "branch --show-current", "branch --list", "branch -a", "branch -vv"],
+    allowed: ["status", "log", "diff", "show", "rev-parse", "ls-files", "remote", "branch"],
     // --no-index compares any two files, inside the repository or not
     forbidden: /^(--output|-O|--ext-diff|--textconv|--exec-path|--open-files-in-pager|--no-index)(=|$)/,
-    check: showsNoSecretFile,
+    check: (args) => listsOnly(args) && showsNoSecretFile(args),
   },
   cdk: { allowed: ["synth", "diff", "ls", "list", "doctor"] },
   ls: {},

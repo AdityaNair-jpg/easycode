@@ -24,3 +24,6 @@ export function getModeColor(mode: Mode, colors: ThemeColors): string {
   return colors[MODE_COLORS[mode]];
 };
 
+export function getNextMode(mode: Mode): Mode {
+  return MODES[(MODES.indexOf(mode) + 1) % MODES.length]!;
+};

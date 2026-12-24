@@ -97,7 +97,9 @@ const RULES: Record<PlatformId, Rule> = {
       backgroundWork: [25, "Background work needs Daemons, which are in beta, or a separate worker"],
       websockets: [25, "WebSocket connections close when the function reaches its time limit (5 minutes on Hobby, 13 on Pro), so clients must reconnect and shared state must live in a store like Redis"],
       childProcesses: [20, "Other programs must be part of the function bundle and finish within its time limit"],
-      heavyRuntime: [25, "Large dependencies can pass the 250 MB bundle limit (500 MB for Python), and memory stops at 4 GB"],
+      heavyRuntime: ["Node.js", "Bun", "Python"].includes(app.runtime)
+        ? [12, "Large dependencies rely on the 5 GB bundle limit, which is in beta (250 MB otherwise, 500 MB for Python), and memory stops at 4 GB"]
+        : [25, "Large dependencies can pass the 250 MB bundle limit, and memory stops at 4 GB"],
       longResponses: [3, "Responses stop at 5 minutes on Hobby and 13 on Pro"],
     });
     return score;

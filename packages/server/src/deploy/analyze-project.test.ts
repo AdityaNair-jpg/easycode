@@ -60,6 +60,12 @@ describe("recognises", () => {
     expect(await only({ "index.html": "<h1>Hi</h1>" })).toMatchObject({ kind: "static-site", framework: "Plain HTML" });
   });
 
+  test("a command-line tool, and suggests no hosting", async () => {
+    const app = await only({ "package.json": { bin: { tool: "cli.js" }, dependencies: { hono: "4" } } });
+    expect(app.kind).toBe("command-line");
+    expect(app.recommendations).toEqual([]);
+  });
+
 });
 
   const server = (dependencies: Record<string, string>) =>

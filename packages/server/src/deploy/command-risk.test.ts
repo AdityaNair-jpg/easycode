@@ -130,3 +130,13 @@ test("a script that deploys is not taken for a build", () => {
   expect(risk("npm run test", ["build"])).toBe("safe");
 });
 
+describe("commits go through commitChanges", () => {
+  test.each(["git commit -m x", "git add . && git commit -am x", "git -C sub commit", "git -c user.name=x commit -m y"])(
+    "%s",
+    (command) => expect(risk(command)).toBe("refused"),
+  );
+  test("without catching other commands that mention it", () => {
+    expect(risk("vercel list --meta githubCommitSha=abc")).toBe("safe");
+    expect(risk("git log --grep commit")).toBe("safe");
+  });
+});

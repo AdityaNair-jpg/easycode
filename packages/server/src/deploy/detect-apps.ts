@@ -52,6 +52,7 @@ const SITE_FRAMEWORKS: Framework[] = [
   { dependency: "nuxt", name: "Nuxt", kind: "web-app" },
   { dependency: "@sveltejs/kit", name: "SvelteKit", kind: "web-app" },
   { dependency: "@react-router/dev", name: "React Router", kind: "web-app" },
+  { dependency: "@remix-run/react", name: "Remix", kind: "web-app" },
 ];
 
 const SERVER_FRAMEWORKS: Framework[] = [

@@ -99,6 +99,7 @@ const AWS_READS: Record<string, RegExp> = {
   "ec2": /^describe-(vpcs|subnets|security-groups|availability-zones|nat-gateways|addresses|regions|internet-gateways|route-tables)$/,
   "logs": /^(tail|describe-log-(groups|streams)|filter-log-events|get-log-events)$/,
   "cloudwatch": /^(describe-alarms|get-metric-(statistics|data)|list-metrics)$/,
+  "acm": /^(list-certificates|describe-certificate|wait)$/,
 };
 
 const RULES: Record<string, Rule> = {

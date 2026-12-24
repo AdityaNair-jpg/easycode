@@ -143,6 +143,11 @@ const OTHER_RUNTIMES: OtherRuntime[] = [
     runtime: "Java",
     frameworks: [{ pattern: /spring-boot/, name: "Spring Boot", kind: "server" }],
   },
+  {
+    manifest: /\.csproj$/,
+    runtime: ".NET",
+    frameworks: [{ pattern: /Microsoft\.NET\.Sdk\.Web/, name: "ASP.NET Core", kind: "server" }],
+  },
 ];
 
 // Code that starts a server without a framework

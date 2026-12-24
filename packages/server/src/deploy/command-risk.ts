@@ -93,6 +93,8 @@ const AWS_READS: Record<string, RegExp> = {
   "elbv2": /^(describe-.+|wait)$/,
   "cloudformation": /^(describe-(stacks|stack-events|stack-resources?|change-set)|list-.+|validate-template|wait)$/,
   "cloudfront": /^(get-(distribution|invalidation)|list-(distributions|invalidations)|wait)$/,
+  "s3": /^ls$/,
+  "s3api": /^(list-buckets|get-bucket-(location|policy|versioning|encryption)|get-public-access-block|head-bucket)$/,
 };
 
 const RULES: Record<string, Rule> = {

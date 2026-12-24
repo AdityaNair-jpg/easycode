@@ -183,6 +183,8 @@ function showsNoSecretFile(args: string[]): boolean {
 
 const SCRIPT_NAMES = /^(build|test|lint|typecheck|type-check|check|format|format:check|test:\w+|build:\w+|lint:\w+)$/;
 
+const PACKAGE_MANAGERS = ["npm", "pnpm", "yarn", "bun"];
+
 // What a package manager runs by itself around an install
 const INSTALL_SCRIPTS = ["preinstall", "install", "postinstall", "prepublish", "preprepare", "prepare", "postprepare"];
 
@@ -331,7 +333,7 @@ function isSafeSegment({ words, readsPipe }: Segment, deployingScripts: Readonly
   // Nothing else here needs input, so being piped into is unexpected
   if (readsPipe) return false;
 
-  if (["npm", "pnpm", "yarn", "bun"].includes(program)) return isSafePackageManager(args, deployingScripts);
+  if (PACKAGE_MANAGERS.includes(program)) return isSafePackageManager(args, deployingScripts);
   if (program === "terraform" || program === "tofu") {
     const own = args[0]?.startsWith("-chdir=") ? args.slice(1) : args;
     return isAllowedByRule(TERRAFORM, own);
@@ -365,7 +367,15 @@ export function assessCommand(
   }
 
   const segments = parseCommand(command);
-  if (segments?.length && segments.every((segment) => isSafeSegment(segment, deployingScripts))) {
+  let leftProject = false;
+  const isSafe = (segment: Segment) => {
+    const [program = "", target] = segment.words.filter((word) => !/^\w+=/.test(word));
+    if (program === "cd") leftProject ||= !target || /^([/~-]|\w:)|(^|\/)\.\.(\/|$)/.test(target);
+    // Only the scripts inside the project folder were checked
+    if (leftProject && PACKAGE_MANAGERS.includes(program)) return false;
+    return isSafeSegment(segment, deployingScripts);
+  };
+  if (segments?.length && segments.every(isSafe)) {
     return { risk: "safe" };
   }
   return { risk: DESTRUCTIVE.some((pattern) => pattern.test(command)) ? "destructive" : "change" };

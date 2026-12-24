@@ -1,0 +1,41 @@
+import { describe, expect, test } from "bun:test";
+import { answerApproval, openApproval } from "./approvals";
+import { getRunningCommands, startCommand, stopCommand, waitForCommand } from "./commands";
+import { deployEnvironment } from "./environment";
+
+const cwd = import.meta.dirname;
+const start = (command: string, sessionId = "a") => {
+  const started = startCommand({ sessionId, command, cwd });
+  if ("error" in started) throw new Error(started.error);
+  return started.id;
+};
+
+describe("commands", () => {
+  test("report output and exit code", async () => {
+    const id = start("echo out; echo err >&2; exit 3");
+    const report = await waitForCommand({ sessionId: "a", id, seconds: 20 });
+    expect(report).toMatchObject({ status: "finished", exitCode: 3 });
+    expect(report?.output).toContain("out");
+    expect(report?.output).toContain("err");
+  }, 30_000);
+
+  test("outlast the wait, and can be checked again", async () => {
+    const id = start("echo begin; sleep 3; echo end");
+    expect(await waitForCommand({ sessionId: "a", id, seconds: 1 })).toMatchObject({ status: "running" });
+    expect(getRunningCommands("a").map((command) => command.id)).toContain(id);
+    const report = await waitForCommand({ sessionId: "a", id, seconds: 20 });
+    expect(report).toMatchObject({ status: "finished", exitCode: 0 });
+    expect(report?.output).toContain("end");
+  }, 30_000);
+
+  test("keep running when the reply is interrupted", async () => {
+    const id = start("sleep 3; echo survived");
+    const controller = new AbortController();
+    setTimeout(() => controller.abort(), 100);
+    const report = await waitForCommand({ sessionId: "a", id, seconds: 20, signal: controller.signal });
+    expect(report?.status).toBe("running");
+    expect((await waitForCommand({ sessionId: "a", id, seconds: 20 }))?.output).toContain("survived");
+  }, 30_000);
+
+});
+

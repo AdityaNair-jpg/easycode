@@ -121,6 +121,42 @@ function isForbiddenAwsOption(arg: string): boolean {
   return name.length > 2 && name.startsWith("--") && AWS_FORBIDDEN.some((option) => option.startsWith(name));
 };
 
+// These also return the environment variables of what they describe, so they
+// only run unasked with a --query that picks other fields
+const AWS_QUERIES: Record<string, { root: RegExp; fields: string[] }> = {
+  "ecs describe-tasks": {
+    root: /^tasks\[\d*\]\./,
+    fields: [
+      "taskArn", "lastStatus", "desiredStatus", "healthStatus", "stopCode", "stoppedReason",
+      "startedAt", "stoppedAt", "containers", "name", "exitCode", "reason",
+    ],
+  },
+  "ecs describe-express-gateway-service": {
+    root: /^service\./,
+    fields: ["serviceName", "status", "statusCode", "statusReason", "currentDeployment", "createdAt", "updatedAt"],
+  },
+  "cloudformation describe-stack-events": {
+    root: /^StackEvents\[(\d*|:\d+|\?[^\]]*)\]\./,
+    fields: ["Timestamp", "LogicalResourceId", "ResourceType", "ResourceStatus", "ResourceStatusReason"],
+  },
+};
+
+function leavesOutVariables(operation: string, options: string[]): boolean {
+  const rule = Object.hasOwn(AWS_QUERIES, operation) ? AWS_QUERIES[operation] : undefined;
+  if (!rule) return true;
+
+  const queries = options.flatMap((option, i) => {
+    const [name, ...value] = option.split("=");
+    if (name!.length < 3 || !"--query".startsWith(name!)) return [];
+    return [value.length > 0 ? value.join("=") : options[i + 1] ?? ""];
+  });
+  const [query] = queries;
+  if (queries.length !== 1 || !query || !rule.root.test(query)) return false;
+
+  const picked = query.replace(rule.root, "").replace(/\w+\s*:/g, "");
+  return /^[\w\s.,[\]{}]+$/.test(picked) && (picked.match(/[a-z]\w*/gi) ?? []).every((field) => rule.fields.includes(field));
+};
+
 // `git branch -vv -D x` still deletes, so nothing but listing options may
 // follow these two
 function listsOnly([command, ...args]: string[]): boolean {
@@ -164,7 +200,9 @@ const RULES: Record<string, Rule> = {
       "--no-cli-pager": false, "--no-paginate": false,
     },
     check: ([service = "", operation = "", ...options]) =>
-      (AWS_READS[service]?.test(operation) ?? false) && !options.some(isForbiddenAwsOption),
+      (AWS_READS[service]?.test(operation) ?? false) &&
+      !options.some(isForbiddenAwsOption) &&
+      leavesOutVariables(`${service} ${operation}`, options),
   },
   docker: {
     allowed: ["version", "info", "ps", "images", "image ls", "build", "buildx build", "compose ps", "compose build"],

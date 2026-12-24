@@ -16,7 +16,9 @@ import {
 import { createTools } from "../tools";
 import { buildSystemPrompt } from "../system-prompt";
 import { checkShell } from "../lib/shell";
+import { analyzeProject, formatAnalysis } from "../deploy/analyze-project";
 import { answerApproval, openApproval } from "../deploy/approvals";
+import { getRunningCommands } from "../deploy/commands";
 import { isSupportedChatModel, resolveChatModel } from "../lib/models";
 import type { AuthenticatedEnv } from "../middleware/require-auth";
 
@@ -77,6 +79,8 @@ type StreamParams = {
   cwd: string | null;
   history: { role: "user" | "assistant"; content: string }[];
   mode: Mode;
+  // Deploy mode opens by showing the user that it sized up the project
+  startsDeploying: boolean;
   abortController: AbortController;
 };
 
@@ -84,22 +88,46 @@ type StreamParams = {
 // for a deployment or for the user's approval easily takes longer
 const KEEP_ALIVE_MS = 20_000;
 
+function startsDeploying(mode: Mode, messages: { role: string; mode: Mode }[]): boolean {
+  return (
+    mode === Mode.DEPLOY &&
+    !messages.some((m) => m.role === "ASSISTANT" && m.mode === Mode.DEPLOY)
+  );
+};
+
 type ModelHistory = { role: "user" | "assistant"; content: string }[];
 
-// A model reads its own earlier "bash is broken" replies as proof it still is,
-// and stops even trying once the environment is fixed. A fact checked just now,
-// placed on the latest message where it outweighs that history, fixes it. The
-// note goes only to the model; nothing about the stored conversation changes.
-async function withShellCheck(history: ModelHistory): Promise<ModelHistory> {
+// Adds facts checked just now to the latest message, where they outweigh older
+// replies. They go only to the model; the stored conversation doesn't change.
+function withNotes(history: ModelHistory, notes: string[]): ModelHistory {
   const last = history[history.length - 1];
   if (!last || last.role !== "user") return history;
 
-  const check = await checkShell();
-  const note = check.ok
-    ? `[Environment check, run just now: the bash tool works (${check.name}). Any bash errors earlier in this conversation are out of date.]`
-    : `[Environment check, run just now: the bash tool is unavailable: ${check.reason}]`;
+  return [...history.slice(0, -1), { ...last, content: [last.content, ...notes].join("\n\n") }];
+};
 
-  return [...history.slice(0, -1), { ...last, content: `${last.content}\n\n${note}` }];
+// A model reads its own earlier "bash is broken" replies as proof it still is,
+// and stops even trying once the environment is fixed
+async function getShellNote(toolName: string): Promise<string> {
+  const check = await checkShell();
+  return check.ok
+    ? `[Environment check, run just now: the ${toolName} tool works (${check.name}). Any ${toolName} errors earlier in this conversation are out of date.]`
+    : `[Environment check, run just now: the ${toolName} tool is unavailable: ${check.reason}]`;
+};
+
+async function getAnalysisText(cwd: string): Promise<string> {
+  try {
+    return formatAnalysis(await analyzeProject(cwd));
+  } catch (error) {
+    return `The project could not be analyzed: ${error instanceof Error ? error.message : String(error)}`;
+  }
+};
+
+function getRunningCommandsNote(sessionId: string): string[] {
+  const running = getRunningCommands(sessionId);
+  if (running.length === 0) return [];
+  const list = running.map(({ id, command, seconds }) => `${id} (${seconds}s so far): ${command}`);
+  return [`[Commands from earlier that are still running. Follow them with checkCommand.\n${list.join("\n")}]`];
 };
 
 async function streamAIResponse(
@@ -149,6 +177,40 @@ async function streamAIResponse(
     });
   };
 
+  // Runs on every deploy message, since the project changes along the way and
+  // earlier tool results aren't kept. Only the first run is shown.
+  const analyzeForDeploy = async (projectDirectory: string) => {
+    if (!params.startsDeploying) return getAnalysisText(projectDirectory);
+
+    const toolCallId = `analysis-${crypto.randomUUID()}`;
+    const toolName = "analyzeProject";
+    const part: Extract<MessagePart, { type: "tool-call" }> = {
+      type: "tool-call", id: toolCallId, name: toolName, args: {},
+    };
+    parts.push(part);
+    const callEvent: ChatStreamEvent = { type: "tool-call", toolCallId, toolName, args: {} };
+    await stream.writeSSE({ event: "tool-call", data: JSON.stringify(callEvent) });
+
+    part.result = await getAnalysisText(projectDirectory);
+    const resultEvent: ChatStreamEvent = { type: "tool-result", toolCallId, result: part.result };
+    await stream.writeSSE({ event: "tool-result", data: JSON.stringify(resultEvent) });
+    return part.result;
+  };
+
+  const getNotes = async (): Promise<string[]> => {
+    if (!cwd || mode === Mode.PLAN) return [];
+    if (mode === Mode.BUILD) return [await getShellNote("bash")];
+
+    const [analysis, shellNote] = await Promise.all([
+      analyzeForDeploy(cwd),
+      getShellNote("runCommand"),
+    ]);
+    return [
+      `[Project analysis, run just now:\n${analysis}]`,
+      shellNote,
+    ];
+  };
+
   // An SSE comment, which clients skip
   const keepAlive = setInterval(() => void stream.write(": keep-alive\n\n"), KEEP_ALIVE_MS);
 
@@ -156,8 +218,7 @@ async function streamAIResponse(
     const result = aiStreamText({
       model: resolvedModel.model,
       system: buildSystemPrompt({ cwd, mode }),
-      // Only Build mode has the bash tool
-      messages: mode === Mode.BUILD && tools ? await withShellCheck(history) : history,
+      messages: withNotes(history, await getNotes()),
       tools,
       stopWhen: tools ? stepCountIs(50) : undefined,
       abortSignal: abortController.signal,
@@ -350,6 +411,7 @@ const app = new Hono<AuthenticatedEnv>()
               cwd: session.cwd,
               history,
               mode: resumableMessage.mode,
+              startsDeploying: startsDeploying(resumableMessage.mode, session.messages),
               abortController,
             });
           } finally {
@@ -438,6 +500,7 @@ const app = new Hono<AuthenticatedEnv>()
           cwd: session.cwd,
           history,
           mode: data.mode,
+          startsDeploying: startsDeploying(data.mode, session.messages),
           abortController,
         });
       },

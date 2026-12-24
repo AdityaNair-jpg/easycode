@@ -5,6 +5,7 @@ export type PlatformId =
   | "aws-static"
   | "aws-amplify"
   | "aws-lambda"
+  | "aws-ecs"
 
 export type Recommendation = {
   platform: PlatformId;
@@ -25,6 +26,7 @@ export const PLATFORMS: Record<PlatformId, Platform> = {
   "aws-static": { name: "AWS S3 + CloudFront", idleCost: "about $0" },
   "aws-amplify": { name: "AWS Amplify", idleCost: "$0 on Basic, $20/month on Pro" },
   "aws-lambda": { name: "AWS Lambda", idleCost: "about $0" },
+  "aws-ecs": { name: "AWS ECS on Fargate", idleCost: "about $36/month and up behind a load balancer, about $13/month for a worker without one" },
 };
 
 type Score = { points: number; why: string[]; watchOut: string[] };
@@ -153,6 +155,39 @@ const RULES: Record<PlatformId, Rule> = {
       childProcesses: [15, "Other programs must be part of the package"],
       heavyRuntime: [10, "Large dependencies need the container route and slow down cold starts"],
     });
+    return score;
+  },
+
+  "aws-ecs": (app) => {
+    if (app.kind === "worker") {
+      const score: Score = {
+        points: 85,
+        why: ["Keeps a process running all the time and restarts it when it fails"],
+        watchOut: [],
+      };
+      applyNeeds(score, app.needs, { localDisk: [45, "A container's disk is lost on every deploy"] });
+      if (!app.hasDockerfile) score.watchOut.push("Needs a Dockerfile first");
+      return score;
+    }
+    if (!answersRequests(app.kind)) return null;
+
+    const score: Score = {
+      points: app.kind === "web-app" ? 55 : 68,
+      why: ["Runs any container without time limits, and Express Mode sets up HTTPS, scaling and rollback"],
+      watchOut: ["Billed around the clock, even with no traffic"],
+    };
+    const wanted = (["websockets", "backgroundWork", "childProcesses", "heavyRuntime"] as const).filter(
+      (need) => app.needs[need],
+    );
+    if (wanted.length > 0) {
+      score.points += 15;
+      score.why.push(`Suits an always-on process: it ${wanted.map((need) => app.needs[need]).join(", and ")}`);
+    }
+    applyNeeds(score, app.needs, {
+      localDisk: [45, "A container's disk is lost on every deploy, so this data has to move to a database or shared storage"],
+    });
+    if (app.hasDockerfile) score.points += 5;
+    else score.watchOut.push("Needs a Dockerfile first");
     return score;
   },
 };

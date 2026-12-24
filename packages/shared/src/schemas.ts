@@ -26,6 +26,7 @@ export type MessagePart = z.infer<typeof messagePartSchema>;
 
 // How much a command waiting for the user's approval can do
 export const approvalRiskSchema = z.enum(["change", "destructive"]);
+
 export type ApprovalRisk = z.infer<typeof approvalRiskSchema>;
 
 // Tool-call args stay as nested JSON on the wire so the client does not need
@@ -49,6 +50,13 @@ export const chatStreamEventSchema = z.discriminatedUnion("type", [
     type: z.literal("tool-result"),
     toolCallId: z.string(),
     result: z.string(),
+  }),
+  z.object({
+    type: z.literal("approval-request"),
+    approvalId: z.string(),
+    command: z.string(),
+    reason: z.string(),
+    risk: approvalRiskSchema,
   }),
   z.object({
     type: z.literal("done"),

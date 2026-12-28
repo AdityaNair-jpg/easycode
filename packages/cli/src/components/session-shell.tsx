@@ -8,6 +8,9 @@ import { Spinner } from "./spinner";
 import { ModeHint } from "./mode-hint";
 import { ConversationScroll } from "./conversation-scroll";
 
+// On a shorter terminal the conversation needs the rows more
+export const MIN_HEIGHT_FOR_BAR = 28;
+
 type Props = {
   children?: ReactNode;
   onSubmit: (text: string, mode?: Mode) => void;
@@ -34,7 +37,7 @@ export function SessionShell({
   panel,
   strip,
 }: Props) {
-  const { width } = useTerminalDimensions();
+  const { width, height } = useTerminalDimensions();
   // The conversation stays in place but hidden, so it keeps its position
   const isCovered = Boolean(panel) && width < MIN_TERMINAL_WIDTH;
 
@@ -48,7 +51,7 @@ export function SessionShell({
       paddingX={2}
       gap={1}
     >
-      {bar}
+      {height >= MIN_HEIGHT_FOR_BAR ? bar : null}
       <box flexDirection="row" flexGrow={1} flexShrink={1} width="100%" gap={panel ? 1 : 0}>
         <box flexGrow={1} flexShrink={1} height="100%" visible={!isCovered}>
           <ConversationScroll>{children}</ConversationScroll>

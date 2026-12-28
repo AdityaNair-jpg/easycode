@@ -4,6 +4,7 @@ import { useKeyboard, useTerminalDimensions } from "@opentui/react";
 import type { ApprovalRequest } from "@easycode/shared";
 import { EmptyBorder } from "./border";
 import { Clickable } from "./clickable";
+import { MIN_HEIGHT_FOR_BAR } from "./session-shell";
 import { useTheme } from "../providers/theme";
 import { useKeyboardLayer } from "../providers/keyboard-layer";
 import { makeVisible } from "../lib/visible-text";
@@ -13,7 +14,8 @@ const MAX_COMMAND_ROWS = 10;
 // What the rest of the screen needs around the command: columns for borders,
 // padding and the scrollbar, and rows for the question, the input and the hints
 const OTHER_COLUMNS = 10;
-const OTHER_ROWS = 20;
+const OTHER_ROWS = 18;
+const BAR_ROWS = 2;
 // A new question takes no answer until the keys have been quiet this long, so
 // a double click or typing meant for something else can't answer it
 const SETTLE_MS = 500;
@@ -64,7 +66,8 @@ export function ApprovalPrompt({ request, waiting, onAnswer, onCancel }: Props) 
   const command = makeVisible(request.command);
   const commandColumns = Math.max(1, width - OTHER_COLUMNS);
   const commandRows = countRows(command, commandColumns);
-  const visibleRows = Math.min(commandRows, MAX_COMMAND_ROWS, Math.max(2, height - OTHER_ROWS));
+  const otherRows = OTHER_ROWS + (height >= MIN_HEIGHT_FOR_BAR ? BAR_ROWS : 0);
+  const visibleRows = Math.min(commandRows, MAX_COMMAND_ROWS, Math.max(2, height - otherRows));
 
   const answer = async (approved: boolean) => {
     if (choiceRef.current.sending) return;

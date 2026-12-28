@@ -24,5 +24,8 @@ function App() {
 const renderer = await createCliRenderer({
   targetFps: 60,
   exitOnCtrlC: false,
+  // A click on the conversation would otherwise take the keyboard from the
+  // text box. Each screen says itself what has the focus.
+  autoFocus: false,
 });
 createRoot(renderer).render(<App />);

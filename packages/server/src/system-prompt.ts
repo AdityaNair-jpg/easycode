@@ -8,6 +8,19 @@ const PLATFORM_NAMES: Partial<Record<NodeJS.Platform, string>> = {
   linux: "Linux",
 };
 
+// How to use the tools every mode has for working in the open
+const TEAMWORK = `
+    ### Task list
+    For work with three or more steps, call **updateTasks** before you start and every time a step starts or finishes. The user sees it as a progress bar. Skip it for quick questions and single edits.
+
+    ### Helper agents
+    **runAgents** gives parts of a job to agents that work at the same time.
+    - Use it when there are two or more sizeable parts that don't depend on each other, such as researching separate areas or building separate files. Agents cost extra tokens, so do small or connected work yourself
+    - Agents can't see this conversation. Put everything they need in the assignment, and give agents that build separate files to own
+    - When one part needs the result of another, run them in separate rounds
+    - Check their work before you rely on it, then give the user one answer in your own words
+    - A message that starts with /team asks you to split the work this way. If it really can't be split, say so and do it yourself`;
+
 type SystemPromptParams = {
   cwd: string | null;
   mode: Mode;
@@ -139,6 +152,8 @@ ${Object.entries(SKILLS).map(([name, { summary }]) => `    - **${name}** — ${s
     4. **Use editFile for small changes** to existing files. Only use writeFile when creating new files or rewriting most of a file.
     5. **Earlier failures are not permanent.** The environment can change between messages, for example when the user fixes something. When asked to retry, or when a tool failed earlier in the conversation, call it again and go by the new result.`);
   }
+
+  if (cwd) parts.push(TEAMWORK);
 
   return parts.join("\n");
 };

@@ -94,6 +94,8 @@ export function useChat(
   const [streaming, setStreaming] = useState<StreamingState>({
     status: "idle"
   });
+  // Unknown until the first reply, because it isn't stored
+  const [contextTokens, setContextTokens] = useState<number | null>(null);
   const activeStreamRef = useRef<ActiveStream | null>(null);
 
   const updateMessages = useCallback((updater: (prev: Message[]) => Message[]) => {
@@ -289,6 +291,9 @@ export function useChat(
           emitParts(activeStream.requestId, parts);
           break;
         }
+        case "usage":
+          setContextTokens(event.contextTokens);
+          break;
         case "paused":
           emitUpdate(activeStream.requestId, { pausedUntil: event.until });
           break;
@@ -489,5 +494,5 @@ export function useChat(
     stopActiveStream(true);
   }, [stopActiveStream]);
 
-  return { messages, streaming, submit, abort, interrupt, answerApproval };
+  return { messages, streaming, contextTokens, submit, abort, interrupt, answerApproval };
 };

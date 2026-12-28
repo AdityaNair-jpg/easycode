@@ -1,8 +1,10 @@
 import { resolveProjectPath } from "./project-path";
 import { relative, dirname } from "path";
-import { writeFile, mkdir } from "fs/promises";
+import { readFile, writeFile, mkdir } from "fs/promises";
 import { tool } from "ai";
 import { z } from "zod";
+import { describeChange } from "../lib/line-changes";
+import { fileResultForModel } from "./file-result";
 
 export function createWriteFileTool(cwd: string) {
   return tool({
@@ -19,6 +21,8 @@ export function createWriteFileTool(cwd: string) {
       }
 
       try {
+        // A new file has nothing to compare with
+        const before = await readFile(resolved, "utf-8").catch(() => "");
         await mkdir(dirname(resolved), { recursive: true });
         await writeFile(resolved, content, "utf-8");
 
@@ -26,11 +30,13 @@ export function createWriteFileTool(cwd: string) {
           success: true as const,
           path: relative(cwd, resolved),
           bytesWritten: Buffer.byteLength(content, "utf-8"),
+          change: describeChange(relative(cwd, resolved), before, content),
         };
       } catch (err) {
         const message = err instanceof Error ? err.message : String(err);
         return { error: `Failed to write file: ${message}` };
       }
     },
+    toModelOutput: fileResultForModel,
   })
 };

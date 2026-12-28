@@ -1,7 +1,8 @@
-import { pathToFiletype, TextAttributes } from "@opentui/core";
+import { pathToFiletype } from "@opentui/core";
 import type { FileChange } from "@easycode/shared";
 import { useTheme } from "../providers/theme";
 import { mixColors } from "../lib/mix-colors";
+import { Text } from "./text";
 
 type Props = {
   change: FileChange;
@@ -11,13 +12,13 @@ export function FileDiff({ change }: Props) {
   const { colors, syntaxStyle } = useTheme();
 
   if (change.added + change.removed === 0) {
-    return <text attributes={TextAttributes.DIM}>Nothing changed in this file.</text>;
+    return <Text quiet>Nothing changed in this file.</Text>;
   }
   if (!change.diff) {
     return (
-      <text attributes={TextAttributes.DIM} wrapMode="word">
+      <Text quiet wrapMode="word">
         Not shown, because it is very long or could contain a secret.
-      </text>
+      </Text>
     );
   }
 

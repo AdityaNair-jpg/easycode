@@ -1,10 +1,10 @@
-import { TextAttributes } from "@opentui/core";
 import type { Mode } from "@easycode/database/enums";
 import { useNow } from "../hooks/use-now";
 import { useTheme } from "../providers/theme";
 import { formatDuration } from "../lib/format";
 import { Button } from "./button";
 import { Spinner } from "./spinner";
+import { Text } from "./text";
 
 export type Reply = {
   mode: Mode;
@@ -21,15 +21,15 @@ export function ReplyStatus({ mode, startedAt, pausedUntil, onStop }: Reply) {
   return (
     <>
       <Spinner mode={mode} />
-      <text selectable={false} wrapMode="none" attributes={TextAttributes.DIM}>
+      <Text selectable={false} wrapMode="none" quiet>
         {formatDuration(now - startedAt)}
-      </text>
+      </Text>
       <Button label="■ Stop" color={colors.error} onClick={onStop} />
-      <text selectable={false} wrapMode="none" attributes={TextAttributes.DIM}>
+      <Text selectable={false} wrapMode="none" quiet>
         {pausedUntil === null
           ? "esc to interrupt"
           : `rate limit reached, goes on in ${Math.max(0, Math.ceil((pausedUntil - now) / 1000))}s`}
-      </text>
+      </Text>
     </>
   );
 };

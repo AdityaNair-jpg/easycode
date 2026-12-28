@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { Mode } from "@easycode/database/enums";
 import { useTheme } from "../providers/theme";
 import { getModeColor } from "../lib/mode";
+import { Text } from "./text";
 
 // The "aesthetic" set from cli-spinners, as opentui-spinner rendered it.
 // Drawn locally because opentui-spinner pins its own @opentui/core, and two
@@ -34,5 +35,5 @@ export function Spinner({ mode = Mode.BUILD }: Props) {
     return () => clearInterval(timer);
   }, []);
 
-  return <text fg={getModeColor(mode, colors)}>{FRAMES[frame]}</text>;
+  return <Text fg={getModeColor(mode, colors)}>{FRAMES[frame]}</Text>;
 };

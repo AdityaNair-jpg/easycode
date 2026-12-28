@@ -1,4 +1,5 @@
 import { useTheme } from "../providers/theme";
+import { Text } from "./text";
 
 const BLOCKS = 5;
 
@@ -21,7 +22,7 @@ export function LineCounter({ added, removed, bar = false }: Props) {
   const red = total === 0 ? 0 : BLOCKS - green;
 
   return (
-    <text selectable={false} wrapMode="none" flexShrink={0}>
+    <Text selectable={false} wrapMode="none" flexShrink={0}>
       <span fg={colors.success}>+{added}</span>
       <span fg={colors.error}> −{removed}</span>
       {bar ? (
@@ -31,6 +32,6 @@ export function LineCounter({ added, removed, bar = false }: Props) {
           <span fg={colors.dimSeparator}>{"■".repeat(BLOCKS - green - red)}</span>
         </>
       ) : null}
-    </text>
+    </Text>
   );
 };

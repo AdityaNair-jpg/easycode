@@ -6,6 +6,7 @@ import { cleanOutput } from "../lib/visible-text";
 import { Clickable } from "./clickable";
 import { countEnded } from "./messages/team-card";
 import { ProgressBar } from "./progress-bar";
+import { Text } from "./text";
 
 type Props = {
   tasks: Task[];
@@ -27,13 +28,13 @@ export function ActivityStrip({ tasks, agents, color }: Props) {
           {(hovered) => (
             <>
               <ProgressBar value={done} total={tasks.length} width={8} color={color} />
-              <text
+              <Text
                 selectable={false}
                 wrapMode="none"
-                attributes={hovered ? TextAttributes.UNDERLINE : TextAttributes.DIM}
+                quiet={!hovered} attributes={hovered ? TextAttributes.UNDERLINE : 0}
               >
                 {`${done}/${tasks.length}${active ? ` ${cleanOutput(active.title)}` : ""}`}
-              </text>
+              </Text>
             </>
           )}
         </Clickable>
@@ -43,13 +44,13 @@ export function ActivityStrip({ tasks, agents, color }: Props) {
           {(hovered) => (
             <>
               <ProgressBar value={countEnded(agents)} total={agents.length} width={4} color={colors.info} />
-              <text
+              <Text
                 selectable={false}
                 wrapMode="none"
-                attributes={hovered ? TextAttributes.UNDERLINE : TextAttributes.DIM}
+                quiet={!hovered} attributes={hovered ? TextAttributes.UNDERLINE : 0}
               >
                 {countEnded(agents)}/{agents.length} agents
-              </text>
+              </Text>
             </>
           )}
         </Clickable>

@@ -1,5 +1,6 @@
 import { useTheme } from "../providers/theme";
 import { useNow } from "../hooks/use-now";
+import { Text } from "./text";
 
 export type IconStatus = "waiting" | "running" | "done" | "failed" | "stopped";
 
@@ -25,8 +26,8 @@ export function StatusIcon({ status, color }: Props) {
   };
 
   return (
-    <text selectable={false} flexShrink={0} fg={icons[status].color}>
+    <Text selectable={false} flexShrink={0} fg={icons[status].color}>
       {icons[status].icon}
-    </text>
+    </Text>
   );
 };

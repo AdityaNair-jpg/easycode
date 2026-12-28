@@ -1,4 +1,5 @@
 import { useTheme } from "../providers/theme";
+import { Text } from "./text";
 
 type Props = {
   value: number;
@@ -15,9 +16,9 @@ export function ProgressBar({ value, total, width = 10, color }: Props) {
     share === 0 ? 0 : share === 1 ? width : Math.min(width - 1, Math.max(1, Math.round(share * width)));
 
   return (
-    <text selectable={false} wrapMode="none" flexShrink={0}>
+    <Text selectable={false} wrapMode="none" flexShrink={0}>
       <span fg={color ?? colors.primary}>{"▰".repeat(filled)}</span>
       <span fg={colors.dimSeparator}>{"▱".repeat(width - filled)}</span>
-    </text>
+    </Text>
   );
 };

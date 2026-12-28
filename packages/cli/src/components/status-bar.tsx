@@ -6,6 +6,7 @@ import { useDialog } from "../providers/dialog";
 import { Clickable } from "./clickable";
 import { ModeTabs } from "./mode-tabs";
 import { openCwdDialog, openModelsDialog } from "./dialogs";
+import { Text } from "./text";
 
 type Props = {
   // Mirrors the keyboard, which ignores Tab while a reply is streaming
@@ -26,25 +27,25 @@ export function StatusBar({ disabled = false }: Props) {
 
       <ModeTabs disabled={disabled} />
 
-      <text attributes={TextAttributes.DIM} fg={colors.dimSeparator}>
+      <Text fg={colors.dimSeparator}>
         ›
-      </text>
+      </Text>
       <Clickable onClick={() => openModelsDialog(dialog, setModel)} disabled={disabled}>
         {(hovered) => (
-          <text selectable={false} attributes={hoverAttributes(hovered)}>
+          <Text selectable={false} attributes={hoverAttributes(hovered)}>
             {model}
-          </text>
+          </Text>
         )}
       </Clickable>
 
-      <text attributes={TextAttributes.DIM} fg={colors.dimSeparator}>
+      <Text fg={colors.dimSeparator}>
         ›
-      </text>
+      </Text>
       <Clickable onClick={() => openCwdDialog(dialog)} disabled={disabled}>
         {(hovered) => (
-          <text selectable={false} attributes={TextAttributes.DIM | hoverAttributes(hovered)}>
+          <Text selectable={false} quiet attributes={hoverAttributes(hovered)}>
             {basename(process.cwd())}
-          </text>
+          </Text>
         )}
       </Clickable>
     </box>

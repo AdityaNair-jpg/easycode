@@ -31,6 +31,8 @@ export const agentSchema = z.object({
   tokens: z.number(),
   startedAt: z.number().optional(),
   durationMs: z.number().optional(),
+  // Set while the provider's rate limit makes it wait
+  pausedUntil: z.number().optional(),
 });
 export type Agent = z.infer<typeof agentSchema>;
 

@@ -8,6 +8,7 @@ import {
 } from "@easycode/shared";
 import { z } from "zod";
 import type { ResolvedModel } from "../lib/models";
+import { waitOutRateLimits } from "../lib/rate-limit";
 import { buildAgentPrompt } from "./agent-prompt";
 
 const MAX_STEPS = 40;
@@ -38,7 +39,10 @@ export async function runAgent(agent: AgentRun, params: Params): Promise<void> {
 
   try {
     const result = streamText({
-      model: model.model,
+      model: waitOutRateLimits(model.model, async (until) => {
+        agent.pausedUntil = until ?? undefined;
+        await onUpdate();
+      }),
       providerOptions: model.providerOptions,
       system: buildAgentPrompt(agent.kind, cwd),
       prompt: agent.assignment,
@@ -106,6 +110,7 @@ export async function runAgent(agent: AgentRun, params: Params): Promise<void> {
   for (const step of agent.steps) {
     if (step.status === "running") step.status = "failed";
   }
+  agent.pausedUntil = undefined;
   agent.durationMs = Date.now() - startedAt;
   await onUpdate();
 };

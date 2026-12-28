@@ -1,11 +1,14 @@
-import { useState, useEffect, useMemo } from "react";
+import { memo, useState, useEffect, useMemo } from "react";
 import { useParams, useLocation, useNavigate } from "react-router";
 import { z } from "zod";
-import { useKeyboard } from "@opentui/react";
+import { useKeyboard, useTerminalDimensions } from "@opentui/react";
 import prettyMs from "pretty-ms";
 import { messagePartsSchema, type SupportedChatModelId } from "@easycode/shared";
 import type { InferResponseType } from "hono/client";
+import { ActivityStrip } from "../components/activity-strip";
+import { SessionBar } from "../components/session-bar";
 import { SessionShell } from "../components/session-shell";
+import { MIN_TERMINAL_WIDTH, SidePanel } from "../components/side-panel";
 import { ApprovalPrompt } from "../components/approval-prompt";
 import { 
   UserMessage, 
@@ -20,6 +23,11 @@ import { apiClient } from "../lib/api-client";
 import { getErrorMessage } from "../lib/http-errors";
 import { MessageStatus } from "@easycode/database/enums";
 import { useKeyboardLayer } from "../providers/keyboard-layer";
+import { ExpandedProvider } from "../providers/expanded";
+import { usePanel } from "../providers/panel";
+import { useTheme } from "../providers/theme";
+import { useSessionWork } from "../hooks/use-session-work";
+import { getModeColor } from "../lib/mode";
 
 type SessionData = InferResponseType<(typeof apiClient.sessions)[":id"]["$get"], 200>;
 
@@ -63,7 +71,9 @@ function mapDbMessages(dbMessages: SessionData["messages"]): Message[] {
   });
 };
 
-function ChatMessage(
+// Finished messages never change, and every word of a new reply redraws the
+// conversation
+const ChatMessage = memo(function ChatMessage(
   { msg }: {
     msg: Message
   }
@@ -86,7 +96,7 @@ function ChatMessage(
       interrupted={msg.interrupted}
     />
   );
-};
+});
 
 // Deploy commands outlive an interrupted reply (see the server's commands.ts)
 function hasRunningCommand(parts: ClientMessagePart[]): boolean {
@@ -98,18 +108,24 @@ function hasRunningCommand(parts: ClientMessagePart[]): boolean {
   );
 };
 
+const NO_PARTS: ClientMessagePart[] = [];
+
 function SessionChat({ session }: { session: SessionData }) {
   const [initialMessages] = useState(() => mapDbMessages(session.messages));
   const { mode, model } = usePromptConfig();
   const { isTopLayer } = useKeyboardLayer();
   const toast = useToast();
+  const panel = usePanel();
+  const { colors } = useTheme();
   const {
     messages,
     streaming,
+    contextTokens,
     submit,
     abort,
     interrupt,
     answerApproval,
+    stopAgent,
   } = useChat(session.id, initialMessages);
 
   // Stop the pending reply when the user leaves this session.
@@ -117,21 +133,48 @@ function SessionChat({ session }: { session: SessionData }) {
     return () => abort();
   }, [abort]);
 
-  // Let the user cancel a reply even before the first streamed chunk arrives.
+  const isStreaming = streaming.status === "streaming";
+  const handleInterrupt = () => {
+    if (!isStreaming) return;
+    if (hasRunningCommand(streaming.parts)) {
+      toast.show({
+        message: "The command keeps running, because stopping a deployment halfway can break it. Ask easyCode to check on it or stop it.",
+        duration: 8000,
+      });
+    }
+    interrupt();
+  };
+
   useKeyboard((key) => {
-    if (key.name === "escape" && isTopLayer("base") && streaming.status === "streaming") {
+    if (!isTopLayer("base")) return;
+
+    if (key.name === "escape" && isStreaming) {
+      // Works even before the first streamed chunk arrives
       key.preventDefault();
-      if (hasRunningCommand(streaming.parts)) {
-        toast.show({
-          message: "The command keeps running, because stopping a deployment halfway can break it. Ask easyCode to check on it or stop it.",
-          duration: 8000,
-        });
-      }
-      interrupt();
+      handleInterrupt();
+    } else if (key.name === "p" && key.ctrl) {
+      key.preventDefault();
+      panel.toggle();
     }
   });
 
-  const approvals = streaming.status === "streaming" ? streaming.approvals : [];
+  const { width: terminalWidth } = useTerminalDimensions();
+  const liveParts = isStreaming ? streaming.parts : NO_PARTS;
+  const { work, liveWork } = useSessionWork(messages, liveParts, panel.agentId);
+
+  // On a wide terminal there is room to show tasks and agents as they start
+  const hasLiveTasks = liveWork.tasks.length > 0;
+  const hasLiveAgents = liveWork.agents.length > 0;
+  const hasRoom = terminalWidth >= MIN_TERMINAL_WIDTH;
+  const { suggest } = panel;
+  useEffect(() => {
+    if (hasRoom && hasLiveTasks) suggest("tasks");
+  }, [hasRoom, hasLiveTasks, suggest]);
+  useEffect(() => {
+    if (hasRoom && hasLiveAgents) suggest("team");
+  }, [hasRoom, hasLiveAgents, suggest]);
+
+  const approvals = isStreaming ? streaming.approvals : [];
   const approval = approvals[0];
 
   const handleAnswer = async (approvalId: string, approved: boolean) => {
@@ -150,8 +193,38 @@ function SessionChat({ session }: { session: SessionData }) {
     }
   };
 
+  const handleStopAgent = async (agentId: string) => {
+    try {
+      await stopAgent(agentId);
+    } catch (error) {
+      toast.show({
+        variant: "error",
+        message: error instanceof Error ? error.message : "Failed to stop the agent",
+      });
+    }
+  };
+
   return (
     <SessionShell
+      bar={<SessionBar title={session.title} changes={work.changes} contextTokens={contextTokens} />}
+      panel={panel.isOpen && (
+        <SidePanel
+          tasks={work.tasks}
+          changes={work.changes}
+          agents={work.agents}
+          live={isStreaming && liveWork.tasks.length > 0}
+          color={getModeColor(isStreaming ? streaming.mode : mode, colors)}
+          onStopAgent={(agentId) => void handleStopAgent(agentId)}
+          terminalWidth={terminalWidth}
+        />
+      )}
+      strip={!panel.isOpen && !approval && (hasLiveTasks || hasLiveAgents) && (
+        <ActivityStrip
+          tasks={liveWork.tasks}
+          agents={liveWork.agents}
+          color={getModeColor(isStreaming ? streaming.mode : mode, colors)}
+        />
+      )}
       onSubmit={(text, submitMode = mode) => submit({ userText: text, mode: submitMode, model })}
       prompt={approval && (
         <ApprovalPrompt
@@ -162,8 +235,12 @@ function SessionChat({ session }: { session: SessionData }) {
           onCancel={interrupt}
         />
       )}
-      loading={streaming.status === "streaming"}
-      interruptible={streaming.status === "streaming"}
+      reply={isStreaming ? {
+        mode: streaming.mode,
+        startedAt: streaming.startedAt,
+        pausedUntil: streaming.pausedUntil,
+        onStop: handleInterrupt,
+      } : undefined}
     >
       {messages.map((msg) => (
         <ChatMessage key={msg.id} msg={msg} />
@@ -231,5 +308,9 @@ export function Session() {
     return <SessionShell onSubmit={() => {}} inputDisabled loading />;
   }
 
-  return <SessionChat key={session.id} session={session} />
+  return (
+    <ExpandedProvider key={session.id}>
+      <SessionChat session={session} />
+    </ExpandedProvider>
+  );
 };

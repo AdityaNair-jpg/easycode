@@ -7,6 +7,7 @@ import { DialogProvider } from "../providers/dialog";
 import { KeyboardLayerProvider } from "../providers/keyboard-layer";
 import { ThemeProvider } from "../providers/theme";
 import { ThemedRoot } from "./themed-root";
+import { PanelProvider } from "../providers/panel";
 import { PromptConfigProvider } from "../providers/prompt-config";
 
 export function RootLayout() {
@@ -16,9 +17,11 @@ export function RootLayout() {
         <KeyboardLayerProvider>
           <DialogProvider>
             <PromptConfigProvider>
-              <ThemedRoot>
-                <Outlet />
-              </ThemedRoot>
+              <PanelProvider>
+                <ThemedRoot>
+                  <Outlet />
+                </ThemedRoot>
+              </PanelProvider>
             </PromptConfigProvider>
           </DialogProvider>
         </KeyboardLayerProvider>

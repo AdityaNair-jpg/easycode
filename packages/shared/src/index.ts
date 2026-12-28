@@ -12,6 +12,8 @@ export { fileChangeSchema, type FileChange } from "./file-changes";
 
 export { taskSchema, type Task } from "./tasks";
 
+export { describeToolCall } from "./tool-calls";
+
 export {
   toolCallArgsSchema,
   messagePartSchema,

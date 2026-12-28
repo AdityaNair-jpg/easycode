@@ -1,7 +1,8 @@
 import prettyMs from "pretty-ms";
 
 export function formatDuration(ms: number): string {
-  return prettyMs(Math.max(0, ms), { secondsDecimalDigits: 0 });
+  // Whole seconds only, so a running clock doesn't jump between units
+  return ms < 1_000 ? "0s" : prettyMs(Math.floor(ms / 1_000) * 1_000);
 };
 
 export function formatTokens(tokens: number): string {

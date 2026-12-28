@@ -1,6 +1,7 @@
-import { TextAttributes } from "@opentui/core";
 import { useTheme } from "../providers/theme";
+import { readableOn } from "../lib/contrast";
 import { Clickable } from "./clickable";
+import { Text } from "./text";
 
 type Props = {
   label: string;
@@ -18,16 +19,16 @@ export function Button({ label, onClick, disabled = false, active = false, color
   return (
     <Clickable onClick={onClick} disabled={disabled}>
       {(hovered) => (
-        <text
+        <Text
           selectable={false}
           wrapMode="none"
           flexShrink={0}
-          fg={active || hovered ? "black" : color}
+          quiet={disabled}
+          fg={active || hovered ? readableOn(accent) : disabled ? undefined : color}
           bg={active || hovered ? accent : colors.surface}
-          attributes={disabled ? TextAttributes.DIM : 0}
         >
           {` ${label} `}
-        </text>
+        </Text>
       )}
     </Clickable>
   );

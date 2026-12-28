@@ -3,10 +3,11 @@ import { relative, dirname } from "path";
 import { readFile, writeFile, mkdir } from "fs/promises";
 import { tool } from "ai";
 import { z } from "zod";
+import type { ClaimFile } from "../agents/file-claims";
 import { describeChange } from "../lib/line-changes";
 import { fileResultForModel, type FileToolOutput } from "./file-result";
 
-export function createWriteFileTool(cwd: string) {
+export function createWriteFileTool(cwd: string, claimFile: ClaimFile = () => null) {
   return tool({
     description:
       "Create or overwrite a file in the project. Creates parent directories if they don't exist.",
@@ -19,6 +20,9 @@ export function createWriteFileTool(cwd: string) {
       if (!resolved) {
         return { error: "Path is outside the project directory" };
       }
+
+      const refusal = claimFile(path);
+      if (refusal) return { error: refusal };
 
       try {
         // A new file has nothing to compare with

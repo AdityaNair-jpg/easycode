@@ -3,6 +3,8 @@ import { createReadOnlyTools } from "./read-only";
 import { createWriteFileTool } from "./write-file";
 import { createEditFileTool } from "./edit-file";
 import { createBashTool } from "./bash";
+import { createRunAgentsTool, type AgentsContext } from "./run-agents";
+import { createUpdateTasksTool } from "./update-tasks";
 import { createDeployTools, type DeployContext } from "./deploy";
 
 export function createTools(
@@ -10,11 +12,18 @@ export function createTools(
   mode: Mode,
   // Without a way to ask the user, deploy commands that need a yes get a no
   deploy: Omit<DeployContext, "cwd"> = { sessionId: "", requestApproval: async () => false },
+  agents?: AgentsContext,
 ) {
   const readOnlyTools = createReadOnlyTools(cwd, mode);
 
+  const sharedTools = {
+    ...readOnlyTools,
+    updateTasks: createUpdateTasksTool(),
+    ...(agents && { runAgents: createRunAgentsTool(cwd, mode, agents) }),
+  };
+
   if (mode === "PLAN") {
-    return readOnlyTools;
+    return sharedTools;
   }
 
   const writeTools = {
@@ -23,8 +32,8 @@ export function createTools(
   };
 
   if (mode === "DEPLOY") {
-    return { ...readOnlyTools, ...writeTools, ...createDeployTools({ cwd, ...deploy }) };
+    return { ...sharedTools, ...writeTools, ...createDeployTools({ cwd, ...deploy }) };
   }
 
-  return { ...readOnlyTools, ...writeTools, bash: createBashTool(cwd) };
+  return { ...sharedTools, ...writeTools, bash: createBashTool(cwd) };
 };

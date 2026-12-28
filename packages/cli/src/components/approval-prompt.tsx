@@ -6,6 +6,7 @@ import { EmptyBorder } from "./border";
 import { Clickable } from "./clickable";
 import { useTheme } from "../providers/theme";
 import { useKeyboardLayer } from "../providers/keyboard-layer";
+import { makeVisible } from "../lib/visible-text";
 
 const LAYER = "approval";
 const MAX_COMMAND_ROWS = 10;
@@ -16,15 +17,6 @@ const OTHER_ROWS = 18;
 // A new question takes no answer until the keys have been quiet this long, so
 // a double click or typing meant for something else can't answer it
 const SETTLE_MS = 500;
-
-// Shows control characters instead of letting them act on the terminal, so
-// the command on screen is exactly the command that would run
-function makeVisible(text: string): string {
-  return text.replace(
-    /[\u0000-\u0009\u000b-\u001f\u007f-\u009f\u200b-\u200f\u2028-\u202e\u2066-\u2069\ufeff]/g,
-    (character) => `\\u${character.charCodeAt(0).toString(16).padStart(4, "0")}`,
-  );
-};
 
 function countRows(text: string, width: number): number {
   return text
@@ -68,6 +60,7 @@ export function ApprovalPrompt({ request, waiting, onAnswer, onCancel }: Props) 
   const isDestructive = request.risk === "destructive";
   const accent = isDestructive ? colors.error : colors.deployMode;
 
+  // What is on screen is exactly the command that would run
   const command = makeVisible(request.command);
   const commandColumns = Math.max(1, width - OTHER_COLUMNS);
   const commandRows = countRows(command, commandColumns);

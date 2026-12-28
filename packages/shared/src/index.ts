@@ -15,6 +15,17 @@ export { taskSchema, type Task } from "./tasks";
 export { describeToolCall } from "./tool-calls";
 
 export {
+  agentKindSchema,
+  agentRunSchema,
+  agentTeamSchema,
+  type Agent,
+  type AgentKind,
+  type AgentRun,
+  type AgentStatus,
+  type AgentStep,
+} from "./agents";
+
+export {
   toolCallArgsSchema,
   messagePartSchema,
   messagePartsSchema,

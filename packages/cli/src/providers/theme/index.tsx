@@ -4,6 +4,7 @@ import { join } from "node:path";
 import { createContext, useContext, useState, useCallback, useEffect, useMemo } from "react";
 import type { ReactNode } from "react";
 import type { SyntaxStyle } from "@opentui/core";
+import { useRenderer } from "@opentui/react";
 import type { ThemeColors, Theme } from "../../theme";
 import { DEFAULT_THEME, THEMES } from "../../theme";
 import { createSyntaxStyle } from "../../lib/syntax-style";
@@ -71,7 +72,11 @@ export function ThemeProvider({ children }: ThemeProviderProps) {
 
   // One style per theme, shared by every markdown block. It wraps a native
   // handle, so the previous one is freed once the new theme has rendered.
-  const syntaxStyle = useMemo(() => createSyntaxStyle(currentTheme.colors), [currentTheme]);
+  const renderer = useRenderer();
+  const syntaxStyle = useMemo(
+    () => createSyntaxStyle(currentTheme.colors, renderer),
+    [currentTheme, renderer],
+  );
   useEffect(() => () => syntaxStyle.destroy(), [syntaxStyle]);
 
   return (

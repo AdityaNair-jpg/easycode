@@ -1,11 +1,11 @@
-import { SyntaxStyle } from "@opentui/core";
+import { SyntaxStyle, type CliRenderer } from "@opentui/core";
 import type { ThemeColors } from "../theme";
 
 // Styles the markdown renderer looks up by name. A dotted name only falls
 // back to its first segment, so every markup.* name is registered explicitly,
 // while tree-sitter captures in code blocks (function.method,
 // keyword.operator, ...) resolve through their base name.
-export function createSyntaxStyle(colors: ThemeColors): SyntaxStyle {
+export function createSyntaxStyle(colors: ThemeColors, renderer: CliRenderer): SyntaxStyle {
   const heading = { fg: colors.primary, bold: true };
 
   return SyntaxStyle.fromStyles({
@@ -42,5 +42,5 @@ export function createSyntaxStyle(colors: ThemeColors): SyntaxStyle {
     boolean: { fg: colors.error },
     operator: { fg: colors.dimSeparator },
     punctuation: { fg: colors.dimSeparator },
-  });
+  }, renderer.nativeScene);
 };

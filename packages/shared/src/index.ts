@@ -10,6 +10,8 @@ export {
 
 export { fileChangeSchema, type FileChange } from "./file-changes";
 
+export { taskSchema, type Task } from "./tasks";
+
 export {
   toolCallArgsSchema,
   messagePartSchema,

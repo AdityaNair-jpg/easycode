@@ -3,6 +3,8 @@ import { relative } from "path";
 import { readFile, writeFile } from "fs/promises";
 import { tool } from "ai";
 import { z } from "zod";
+import { describeChange } from "../lib/line-changes";
+import { fileResultForModel } from "./file-result";
 
 export function createEditFileTool(cwd: string) {
   return tool({
@@ -44,11 +46,13 @@ export function createEditFileTool(cwd: string) {
         return {
           success: true as const,
           path: relative(cwd, resolved),
+          change: describeChange(relative(cwd, resolved), content, updated),
         };
       } catch (err) {
         const message = err instanceof Error ? err.message : String(err);
         return { error: `Failed to edit file: ${message}` };
       }
     },
+    toModelOutput: fileResultForModel,
   });
 };

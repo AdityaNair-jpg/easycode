@@ -486,6 +486,16 @@ export function useChat(
     });
   }, [emitUpdate, sessionId]);
 
+  const stopAgent = useCallback(async (agentId: string) => {
+    const response = await apiClient.chat[":sessionId"].agents[":agentId"].stop.$post({
+      param: { sessionId, agentId },
+    });
+    // 404 means it has just ended by itself
+    if (!response.ok && response.status !== 404) {
+      throw new Error(await getErrorMessage(response));
+    }
+  }, [sessionId]);
+
   const abort = useCallback(() => {
     stopActiveStream(false);
   }, [stopActiveStream]);
@@ -494,5 +504,5 @@ export function useChat(
     stopActiveStream(true);
   }, [stopActiveStream]);
 
-  return { messages, streaming, contextTokens, submit, abort, interrupt, answerApproval };
+  return { messages, streaming, contextTokens, submit, abort, interrupt, answerApproval, stopAgent };
 };

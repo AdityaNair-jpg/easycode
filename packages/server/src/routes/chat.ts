@@ -339,6 +339,16 @@ async function streamAIResponse(
         await stream.writeSSE({ event: "tool-result", data: JSON.stringify(event) });
       }
 
+      if (part.type === "tool-error") {
+        const message = part.error instanceof Error ? part.error.message : String(part.error);
+        const result = JSON.stringify({ error: message });
+        const failed = parts.find((p) => p.type === "tool-call" && p.id === part.toolCallId);
+        if (failed?.type === "tool-call") failed.result = result;
+
+        const event: ChatStreamEvent = { type: "tool-result", toolCallId: part.toolCallId, result };
+        await stream.writeSSE({ event: "tool-result", data: JSON.stringify(event) });
+      }
+
       if (part.type === "error") {
         throw part.error;
       }

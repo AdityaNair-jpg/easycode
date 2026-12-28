@@ -30,7 +30,6 @@ type Props = PanelContent & {
 export function SidePanel({ tasks, changes, agents, live, color, onStopAgent, terminalWidth }: Props) {
   const { colors } = useTheme();
   const panel = usePanel();
-  const [isDragging, setDragging] = useState(false);
   const [isOverEdge, setOverEdge] = useState(false);
 
   const beside = terminalWidth >= MIN_TERMINAL_WIDTH;
@@ -56,18 +55,10 @@ export function SidePanel({ tasks, changes, agents, live, color, onStopAgent, te
           height="100%"
           flexShrink={0}
           border={["left"]}
-          borderColor={isDragging || isOverEdge ? colors.selection : colors.thinkingBorder}
+          borderColor={panel.isResizing || isOverEdge ? colors.selection : colors.thinkingBorder}
           onMouseOver={() => setOverEdge(true)}
           onMouseOut={() => setOverEdge(false)}
-          onMouseDrag={(event) => {
-            setDragging(true);
-            // The edge sits two columns in from the right side of the screen
-            panel.setWidth(clamp(terminalWidth - 2 - event.x));
-          }}
-          onMouseDragEnd={() => {
-            setDragging(false);
-            setOverEdge(false);
-          }}
+          onMouseDown={panel.startResize}
         />
       ) : null}
       <box flexGrow={1} flexShrink={1} height="100%" paddingLeft={beside ? 1 : 0} gap={1}>

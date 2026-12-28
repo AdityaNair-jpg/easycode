@@ -1,6 +1,7 @@
 import type { ReactNode } from "react";
 import { useTerminalDimensions } from "@opentui/react";
 import type { Mode } from "@easycode/database/enums";
+import { usePanel } from "../providers/panel";
 import { InputBar } from "./input-bar";
 import { ReplyStatus, type Reply } from "./reply-status";
 import { MIN_TERMINAL_WIDTH } from "./side-panel";
@@ -10,6 +11,7 @@ import { ConversationScroll } from "./conversation-scroll";
 
 // On a shorter terminal the conversation needs the rows more
 export const MIN_HEIGHT_FOR_BAR = 28;
+const SIDE_PADDING = 2;
 
 type Props = {
   children?: ReactNode;
@@ -38,6 +40,7 @@ export function SessionShell({
   strip,
 }: Props) {
   const { width, height } = useTerminalDimensions();
+  const { resizeTo, endResize } = usePanel();
   // The conversation stays in place but hidden, so it keeps its position
   const isCovered = Boolean(panel) && width < MIN_TERMINAL_WIDTH;
 
@@ -48,8 +51,10 @@ export function SessionShell({
       width="100%"
       height="100%"
       paddingY={1}
-      paddingX={2}
+      paddingX={SIDE_PADDING}
       gap={1}
+      onMouseDrag={(event) => resizeTo(width - SIDE_PADDING - event.x)}
+      onMouseUp={endResize}
     >
       {height >= MIN_HEIGHT_FOR_BAR ? bar : null}
       <box flexDirection="row" flexGrow={1} flexShrink={1} width="100%" gap={panel ? 1 : 0}>

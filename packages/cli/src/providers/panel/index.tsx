@@ -11,7 +11,13 @@ export type PanelContextValue = {
   agentId: string | null;
   // As the user dragged it; the screen may not have room for that much
   width: number;
-  setWidth: (width: number) => void;
+  // A quick drag leaves the edge at once, and the mouse then belongs to
+  // whatever it is over. So the edge only starts the drag, and the screen
+  // around everything reports where the mouse goes.
+  isResizing: boolean;
+  startResize: () => void;
+  resizeTo: (width: number) => void;
+  endResize: () => void;
   show: (tab: PanelTab, agentId?: string | null) => void;
   // Opens it when something new is worth seeing, unless the user closed it
   suggest: (tab: PanelTab) => void;
@@ -32,6 +38,9 @@ export function usePanel(): PanelContextValue {
 export function PanelProvider({ children }: { children: ReactNode }) {
   const [view, setView] = useState({ isOpen: false, tab: "tasks" as PanelTab, agentId: null as string | null, isSuggested: false });
   const [width, setWidth] = useState(DEFAULT_WIDTH);
+  const [isResizing, setResizing] = useState(false);
+  // The first moves can come before the state has been drawn
+  const isResizingRef = useRef(false);
   const closedByUserRef = useRef(false);
 
   const show = useCallback((tab: PanelTab, agentId: string | null = null) => {
@@ -61,9 +70,21 @@ export function PanelProvider({ children }: { children: ReactNode }) {
     });
   }, []);
 
+  const startResize = useCallback(() => {
+    isResizingRef.current = true;
+    setResizing(true);
+  }, []);
+  const resizeTo = useCallback((nextWidth: number) => {
+    if (isResizingRef.current) setWidth(nextWidth);
+  }, []);
+  const endResize = useCallback(() => {
+    isResizingRef.current = false;
+    setResizing(false);
+  }, []);
+
   const value = useMemo(
-    () => ({ isOpen: view.isOpen, tab: view.tab, agentId: view.agentId, width, setWidth, show, suggest, toggle, close }),
-    [view, width, show, suggest, toggle, close],
+    () => ({ isOpen: view.isOpen, tab: view.tab, agentId: view.agentId, width, isResizing, startResize, resizeTo, endResize, show, suggest, toggle, close }),
+    [view, width, isResizing, startResize, resizeTo, endResize, show, suggest, toggle, close],
   );
   return <PanelContext.Provider value={value}>{children}</PanelContext.Provider>;
 };

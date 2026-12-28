@@ -71,13 +71,16 @@ export function SidePanel({ tasks, changes, agents, live, color, onStopAgent, te
           <Button label="✕" onClick={panel.close} />
         </box>
         <scrollbox flexGrow={1} width="100%">
-          {panel.tab === "tasks" ? (
-            <TasksTab tasks={tasks} live={live} color={color} width={innerWidth} />
-          ) : panel.tab === "changes" ? (
-            <ChangesTab changes={changes} width={innerWidth} />
-          ) : (
-            <TeamTab agents={agents} width={innerWidth} onStop={onStopAgent} />
-          )}
+          {/* The scrollbar covers the last column */}
+          <box width="100%" paddingRight={1}>
+            {panel.tab === "tasks" ? (
+              <TasksTab tasks={tasks} live={live} color={color} width={innerWidth} />
+            ) : panel.tab === "changes" ? (
+              <ChangesTab changes={changes} width={innerWidth} />
+            ) : (
+              <TeamTab agents={agents} width={innerWidth} onStop={onStopAgent} />
+            )}
+          </box>
         </scrollbox>
       </box>
     </box>

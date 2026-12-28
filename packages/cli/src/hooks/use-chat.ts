@@ -322,6 +322,8 @@ export function useChat(
           break;
         }
         case "error":
+          // What it did before the error stays on screen
+          captureInterruptedMessage(activeStream);
           updateMessages((prev) => [
             ...prev,
             {
@@ -333,7 +335,7 @@ export function useChat(
           break;
       }
     }
-  }, [updateMessages, emitParts, emitUpdate, isActiveRequest]);
+  }, [updateMessages, emitParts, emitUpdate, isActiveRequest, captureInterruptedMessage]);
 
   const runStream = useCallback(async (
     { mode, model, request }: RunStreamParams

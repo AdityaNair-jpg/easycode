@@ -13,7 +13,7 @@ const MAX_COMMAND_ROWS = 10;
 // What the rest of the screen needs around the command: columns for borders,
 // padding and the scrollbar, and rows for the question, the input and the hints
 const OTHER_COLUMNS = 10;
-const OTHER_ROWS = 18;
+const OTHER_ROWS = 20;
 // A new question takes no answer until the keys have been quiet this long, so
 // a double click or typing meant for something else can't answer it
 const SETTLE_MS = 500;

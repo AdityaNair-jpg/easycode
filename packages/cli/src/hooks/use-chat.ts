@@ -136,7 +136,19 @@ export function useChat(
     }
 
     activeStream.interruptedCaptured = true;
-    const parts = [...activeStream.parts];
+    // Nothing goes on after the reply has ended, apart from deploy commands
+    const parts = activeStream.parts.map((part): ClientMessagePart =>
+      part.type === "tool-call" && part.agents
+        ? {
+            ...part,
+            agents: part.agents.map((agent) =>
+              agent.status === "waiting" || agent.status === "running"
+                ? { ...agent, status: "stopped", pausedUntil: undefined }
+                : agent,
+            ),
+          }
+        : part,
+    );
     const fullText = parts
       .filter((p) => p.type === "text")
       .map((p) => p.text)

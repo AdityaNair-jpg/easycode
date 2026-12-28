@@ -7,6 +7,7 @@ import { useDialog } from "../../providers/dialog";
 import { useToast } from "../../providers/toast";
 import { apiClient } from "../../lib/api-client";
 import { DialogSearchList } from "../dialog-search-list";
+import { Text } from "../text";
 
 const MAX_RECENT_PROJECTS = 5;
 const IGNORED_DIRECTORIES = new Set(["node_modules"]);
@@ -193,9 +194,9 @@ export const CwdDialogContent = () => {
       onQueryChange={setQuery}
       filterFn={(item, query) => getLabel(item).toLowerCase().includes(query.toLowerCase())}
       renderItem={(item, isSelected) => (
-        <text selectable={false} fg={isSelected ? "black" : "white"}>
+        <Text selectable={false} selected={isSelected}>
           {getLabel(item)}
-        </text>
+        </Text>
       )}
       getKey={(item) => `${item.kind}:${item.path}`}
       placeholder="Search folders"

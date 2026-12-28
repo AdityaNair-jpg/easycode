@@ -4,6 +4,7 @@ import { useTheme } from "../../providers/theme";
 import { DialogSearchList } from "../dialog-search-list";
 import { THEMES } from "../../theme";
 import type { Theme } from "../../theme";
+import { Text } from "../text";
 
 export const ThemeDialogContent = () => {
   const dialog = useDialog();
@@ -43,12 +44,12 @@ export const ThemeDialogContent = () => {
       onHighlight={handleHighlight}
       filterFn={(t, query) => t.name.toLowerCase().includes(query.toLowerCase())}
       renderItem={(theme, isSelected) => (
-        <text selectable={false} fg={isSelected ? "black" : "white"}>
+        <Text selectable={false} selected={isSelected}>
           {theme.name === originalThemeRef.current.name
             ? "\u0020\u2022\u0020"
             : "\u0020\u0020\u0020"}
           {theme.name}
-        </text>
+        </Text>
       )}
       getKey={(t) => t.name}
       placeholder="Search themes"

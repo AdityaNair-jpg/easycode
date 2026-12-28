@@ -5,6 +5,7 @@ import { useKeyboard, useTerminalDimensions } from "@opentui/react";
 import type { DialogConfig } from "./types";
 import { useKeyboardLayer } from "../keyboard-layer";
 import { useTheme } from "../theme";
+import { Text } from "../../components/text";
 
 export type DialogContextValue = {
   open: (config: DialogConfig) => void;
@@ -111,10 +112,10 @@ function Dialog({ currentDialog, close }: DialogProps) {
           alignItems="center"
           justifyContent="space-between"
         >
-          <text attributes={TextAttributes.BOLD}>{title}</text>
-          <text attributes={TextAttributes.DIM} onMouseDown={() => close()}>
+          <Text attributes={TextAttributes.BOLD}>{title}</Text>
+          <Text quiet onMouseDown={() => close()}>
             esc
-          </text>
+          </Text>
         </box>
         <box flexGrow={1}>{children}</box>
       </box>

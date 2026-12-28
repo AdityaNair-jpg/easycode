@@ -51,6 +51,12 @@ export const COMMANDS: Command[] = [
     },
   },
   {
+    name: "team",
+    description: "Split a job between agents that work side by side",
+    // No action: it stays in the text box for the user to finish
+    value: "/team",
+  },
+  {
     name: "models",
     description: "Select AI model for generation",
     value: "/models",

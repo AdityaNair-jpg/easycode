@@ -1,4 +1,4 @@
-import { useMemo, type ReactNode } from "react";
+import type { ReactNode } from "react";
 import { useTerminalDimensions } from "@opentui/react";
 import type { Mode } from "@easycode/database/enums";
 import { InputBar } from "./input-bar";
@@ -6,7 +6,7 @@ import { ReplyStatus, type Reply } from "./reply-status";
 import { MIN_TERMINAL_WIDTH } from "./side-panel";
 import { Spinner } from "./spinner";
 import { ModeHint } from "./mode-hint";
-import { ConversationScrollAccel } from "../lib/scroll-acceleration";
+import { ConversationScroll } from "./conversation-scroll";
 
 type Props = {
   children?: ReactNode;
@@ -37,7 +37,6 @@ export function SessionShell({
   const { width } = useTerminalDimensions();
   // The conversation stays in place but hidden, so it keeps its position
   const isCovered = Boolean(panel) && width < MIN_TERMINAL_WIDTH;
-  const scrollAcceleration = useMemo(() => new ConversationScrollAccel(), []);
 
   return (
     <box
@@ -52,15 +51,7 @@ export function SessionShell({
       {bar}
       <box flexDirection="row" flexGrow={1} flexShrink={1} width="100%" gap={panel ? 1 : 0}>
         <box flexGrow={1} flexShrink={1} height="100%" visible={!isCovered}>
-          <scrollbox
-            flexGrow={1}
-            width="100%"
-            stickyScroll
-            stickyStart="bottom"
-            scrollAcceleration={scrollAcceleration}
-          >
-            <box gap={1}>{children}</box>
-          </scrollbox>
+          <ConversationScroll>{children}</ConversationScroll>
         </box>
         {panel}
       </box>

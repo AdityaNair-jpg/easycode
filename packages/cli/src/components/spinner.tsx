@@ -1,4 +1,5 @@
-import { useEffect, useState } from "react";
+import { useState } from "react";
+import { useAnimationTick } from "@opentui/react";
 import { Mode } from "@easycode/database/enums";
 import { useTheme } from "../providers/theme";
 import { getModeColor } from "../lib/mode";
@@ -17,7 +18,7 @@ const FRAMES = [
   "▰▰▰▰▰▰▰",
   "▰▱▱▱▱▱▱",
 ];
-const FRAME_INTERVAL_MS = 80;
+const FRAMES_PER_SECOND = 12;
 
 type Props = {
   mode ?: Mode;
@@ -27,13 +28,7 @@ export function Spinner({ mode = Mode.BUILD }: Props) {
   const { colors } = useTheme();
   const [frame, setFrame] = useState(0);
 
-  useEffect(() => {
-    const timer = setInterval(() => {
-      setFrame((current) => (current + 1) % FRAMES.length);
-    }, FRAME_INTERVAL_MS);
-
-    return () => clearInterval(timer);
-  }, []);
+  useAnimationTick(FRAMES_PER_SECOND, () => setFrame((current) => (current + 1) % FRAMES.length));
 
   return <Text fg={getModeColor(mode, colors)}>{FRAMES[frame]}</Text>;
 };

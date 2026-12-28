@@ -1,11 +1,12 @@
+import { useState } from "react";
+import { useAnimationTick } from "@opentui/react";
 import { useTheme } from "../providers/theme";
-import { useNow } from "../hooks/use-now";
 import { Text } from "./text";
 
 export type IconStatus = "waiting" | "running" | "done" | "failed" | "stopped";
 
 const TURNING = ["◐", "◓", "◑", "◒"];
-const TURN_MS = 150;
+const TURNS_PER_SECOND = 7;
 
 type Props = {
   status: IconStatus;
@@ -15,11 +16,14 @@ type Props = {
 
 export function StatusIcon({ status, color }: Props) {
   const { colors } = useTheme();
-  const now = useNow(status === "running", TURN_MS);
+  const [turn, setTurn] = useState(0);
+  useAnimationTick(status === "running" ? TURNS_PER_SECOND : undefined, () =>
+    setTurn((current) => (current + 1) % TURNING.length),
+  );
 
   const icons: Record<IconStatus, { icon: string; color: string }> = {
     waiting: { icon: "○", color: colors.dimSeparator },
-    running: { icon: TURNING[Math.floor(now / TURN_MS) % TURNING.length]!, color: color ?? colors.primary },
+    running: { icon: TURNING[turn]!, color: color ?? colors.primary },
     done: { icon: "✓", color: colors.success },
     failed: { icon: "✕", color: colors.error },
     stopped: { icon: "■", color: colors.dimSeparator },

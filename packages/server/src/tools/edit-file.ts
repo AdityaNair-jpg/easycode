@@ -36,7 +36,8 @@ export function createEditFileTool(cwd: string) {
           };
         }
 
-        const updated = content.replace(oldString, newString);
+        // As a function, because "$&" and the like are special in a plain string
+        const updated = content.replace(oldString, () => newString);
 
         await writeFile(resolved, updated, "utf-8");
 

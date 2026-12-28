@@ -90,7 +90,7 @@ function AgentDetails({ agent, width, onStop }: { agent: AgentRun; width: number
           {agent.status === "failed" ? (
             <Text fg={colors.error} wrapMode="word">{cleanOutput(agent.report)}</Text>
           ) : (
-            <markdown content={agent.report} syntaxStyle={syntaxStyle} />
+            <markdown content={agent.report} fg={colors.text} syntaxStyle={syntaxStyle} />
           )}
         </box>
       ) : null}

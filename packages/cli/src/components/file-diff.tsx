@@ -29,9 +29,10 @@ export function FileDiff({ change }: Props) {
       view="unified"
       filetype={pathToFiletype(change.path)}
       syntaxStyle={syntaxStyle}
+      fg={colors.text}
       wrapMode="char"
       showLineNumbers
-      lineNumberFg={colors.dimSeparator}
+      lineNumberFg={colors.quiet}
       addedBg={mixColors(colors.success, colors.background, 0.16)}
       removedBg={mixColors(colors.error, colors.background, 0.18)}
       addedLineNumberBg={mixColors(colors.success, colors.background, 0.24)}

@@ -88,6 +88,7 @@ export function BotMessage({
                 <box key={`text-${j}`} paddingX={3} width="100%">
                   <markdown
                     content={part.text}
+                    fg={colors.text}
                     syntaxStyle={syntaxStyle}
                     streaming={streaming && part === lastPart}
                   />

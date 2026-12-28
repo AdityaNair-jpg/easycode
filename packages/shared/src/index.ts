@@ -8,6 +8,8 @@ export {
   type SupportedChatModelId,
 } from "./models";
 
+export { fileChangeSchema, type FileChange } from "./file-changes";
+
 export {
   toolCallArgsSchema,
   messagePartSchema,

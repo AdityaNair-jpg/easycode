@@ -19,6 +19,7 @@ import { createTools } from "../tools";
 import { buildSystemPrompt } from "../system-prompt";
 import { checkShell } from "../lib/shell";
 import { analyzeProject, formatAnalysis } from "../deploy/analyze-project";
+import { stopAgent } from "../agents/running-agents";
 import { answerApproval, openApproval } from "../deploy/approvals";
 import { getRunningCommands, getUnreportedCommands, markReported, type CommandReport } from "../deploy/commands";
 import { isSupportedChatModel, resolveChatModel } from "../lib/models";
@@ -515,6 +516,23 @@ const app = new Hono<AuthenticatedEnv>()
 
     if (!answerApproval(session.id, approvalId, c.req.valid("json").approved)) {
       return c.json({ error: "This command is no longer waiting for an answer" }, 404);
+    }
+
+    return c.json({ ok: true });
+  })
+  .post("/:sessionId/agents/:agentId/stop", async (c) => {
+    const { sessionId, agentId } = c.req.param();
+    const session = await db.session.findUnique({
+      where: { id: sessionId, userId: c.get("userId") },
+      select: { id: true },
+    });
+
+    if (!session) {
+      return c.json({ error: "Session not found" }, 404);
+    }
+
+    if (!stopAgent(session.id, agentId)) {
+      return c.json({ error: "This agent is no longer running" }, 404);
     }
 
     return c.json({ ok: true });

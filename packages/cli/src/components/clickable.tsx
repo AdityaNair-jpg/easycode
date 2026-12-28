@@ -1,14 +1,17 @@
 import { useEffect, useRef, useState, type ReactNode } from "react";
+import { MouseButton } from "@opentui/core";
 import { useRenderer } from "@opentui/react";
 
 type Props = {
   onClick: () => void;
   disabled?: boolean;
+  // Makes the whole row a target instead of only the text on it
+  fill?: boolean;
   // Receives whether the pointer is over an enabled target, for hover styling
   children: (hovered: boolean) => ReactNode;
 };
 
-export function Clickable({ onClick, disabled = false, children }: Props) {
+export function Clickable({ onClick, disabled = false, fill = false, children }: Props) {
   const renderer = useRenderer();
   const [hovered, setHovered] = useState(false);
   const hoveredRef = useRef(false);
@@ -31,10 +34,11 @@ export function Clickable({ onClick, disabled = false, children }: Props) {
     <box
       flexDirection="row"
       gap={1}
+      width={fill ? "100%" : undefined}
       onMouseOver={() => setPointer(true)}
       onMouseOut={() => setPointer(false)}
       onMouseDown={(event) => {
-        if (disabled) return;
+        if (disabled || event.button !== MouseButton.LEFT) return;
         event.stopPropagation();
         onClick();
       }}

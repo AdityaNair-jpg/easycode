@@ -4,6 +4,7 @@ import { useKeyboard } from "@opentui/react";
 import { useKeyboardLayer } from "../providers/keyboard-layer";
 import { useTheme } from "../providers/theme";
 import { Text } from "./text";
+import { ScrollArea } from "./scroll-area";
 
 const MAX_VISIBLE_ITEMS = 6;
 
@@ -104,7 +105,7 @@ export function DialogSearchList<T>({
           {emptyText}
         </Text>
       ) : (
-        <scrollbox ref={scrollRef} height={visibleHeight}>
+        <ScrollArea ref={scrollRef} height={visibleHeight}>
           {filtered.map((item, i) => {
             const isSelected = i === selectedIndex;
             return (
@@ -124,7 +125,7 @@ export function DialogSearchList<T>({
               </box>
             )
           })}
-        </scrollbox>
+        </ScrollArea>
       )}
     </box>
   );

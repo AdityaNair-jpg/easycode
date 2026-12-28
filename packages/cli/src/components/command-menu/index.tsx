@@ -4,6 +4,7 @@ import { getFilteredCommands } from "./filter-commands";
 import { COMMANDS } from "./commands";
 import { useTheme } from "../../providers/theme";
 import { Text } from "../text";
+import { ScrollArea } from "../scroll-area";
 
 const MAX_VISIBLE_ITEMS = 8;
 
@@ -42,7 +43,7 @@ export function CommandMenu({
   }
 
   return (
-    <scrollbox ref={scrollRef} height={visibleHeight}>
+    <ScrollArea ref={scrollRef} height={visibleHeight}>
       {filtered.map((cmd, i) => {
         const isSelected = i === selectedIndex;
 
@@ -70,6 +71,6 @@ export function CommandMenu({
           </box>
         );
       })}
-    </scrollbox>
+    </ScrollArea>
   );
 };

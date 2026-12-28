@@ -9,6 +9,7 @@ import { useTheme } from "../providers/theme";
 import { useKeyboardLayer } from "../providers/keyboard-layer";
 import { makeVisible } from "../lib/visible-text";
 import { Text } from "./text";
+import { ScrollArea } from "./scroll-area";
 
 const LAYER = "approval";
 const MAX_COMMAND_ROWS = 10;
@@ -140,9 +141,9 @@ export function ApprovalPrompt({ request, waiting, onAnswer, onCancel }: Props) 
           </Text>
           {waiting > 0 ? <Text quiet>{waiting} more waiting</Text> : null}
         </box>
-        <scrollbox ref={commandRef} height={visibleRows} width="100%">
+        <ScrollArea ref={commandRef} height={visibleRows} width="100%">
           <Text width={commandColumns} wrapMode="char">{command}</Text>
-        </scrollbox>
+        </ScrollArea>
         {request.reason ? (
           <Text quiet wrapMode="word">{makeVisible(request.reason)}</Text>
         ) : null}

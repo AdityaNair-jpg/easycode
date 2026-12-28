@@ -4,6 +4,7 @@ import { useKeyboard } from "@opentui/react";
 import { ConversationScrollAccel } from "../lib/scroll-acceleration";
 import { useKeyboardLayer } from "../providers/keyboard-layer";
 import { Button } from "./button";
+import { ScrollArea } from "./scroll-area";
 
 type Props = {
   children: ReactNode;
@@ -45,7 +46,7 @@ export function ConversationScroll({ children }: Props) {
 
   return (
     <>
-      <scrollbox
+      <ScrollArea
         ref={scrollRef}
         flexGrow={1}
         width="100%"
@@ -54,7 +55,7 @@ export function ConversationScroll({ children }: Props) {
         scrollAcceleration={scrollAcceleration}
       >
         <box gap={1}>{children}</box>
-      </scrollbox>
+      </ScrollArea>
       {isAtEnd ? null : (
         <box position="absolute" bottom={0} width="100%" alignItems="center" zIndex={5}>
           <Button label="↓ Latest" active onClick={jumpToEnd} />

@@ -22,6 +22,7 @@ import { usePromptConfig } from "../providers/prompt-config";
 import type { Mode } from "@easycode/database/enums";
 import { getModeColor } from "../lib/mode";
 import { Text } from "./text";
+import { ScrollArea } from "./scroll-area";
 
 const MAX_VISIBLE_MENTIONS = 8;
 const MAX_FALLBACK_MENTION_CANDIDATES = 32;
@@ -225,7 +226,7 @@ function FileMentionMenu({
   }
 
   return (
-    <scrollbox ref={scrollRef} height={visibleHeight}>
+    <ScrollArea ref={scrollRef} height={visibleHeight}>
       {candidates.map((candidate, index) => {
         const isSelected = index === selectedIndex;
 
@@ -254,7 +255,7 @@ function FileMentionMenu({
           </box>
         );
       })}
-    </scrollbox>
+    </ScrollArea>
   );
 };
 

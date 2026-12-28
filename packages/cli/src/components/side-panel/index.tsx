@@ -6,6 +6,7 @@ import { Button } from "../button";
 import { ChangesTab } from "./changes-tab";
 import { TasksTab } from "./tasks-tab";
 import { TeamTab } from "./team-tab";
+import { ScrollArea } from "../scroll-area";
 
 const MIN_WIDTH = 34;
 // What the conversation keeps, however wide the panel is dragged
@@ -70,7 +71,7 @@ export function SidePanel({ tasks, changes, agents, live, color, onStopAgent, te
           </box>
           <Button label="✕" onClick={panel.close} />
         </box>
-        <scrollbox flexGrow={1} width="100%">
+        <ScrollArea flexGrow={1} width="100%">
           {/* The scrollbar covers the last column */}
           <box width="100%" paddingRight={1}>
             {panel.tab === "tasks" ? (
@@ -81,7 +82,7 @@ export function SidePanel({ tasks, changes, agents, live, color, onStopAgent, te
               <TeamTab agents={agents} width={innerWidth} onStop={onStopAgent} />
             )}
           </box>
-        </scrollbox>
+        </ScrollArea>
       </box>
     </box>
   );

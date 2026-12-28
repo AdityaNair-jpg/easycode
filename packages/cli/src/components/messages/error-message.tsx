@@ -1,6 +1,6 @@
-import { TextAttributes } from "@opentui/core";
 import { EmptyBorder } from "../border";
 import { useTheme } from "../../providers/theme";
+import { Text } from "../text";
 
 type Props = {
   message: string;
@@ -28,7 +28,7 @@ export function ErrorMessage({ message }: Props) {
           backgroundColor={colors.surface}
           width="100%"
         >
-          <text attributes={TextAttributes.DIM}>{message}</text>
+          <Text quiet>{message}</Text>
         </box>
       </box>
     </box>

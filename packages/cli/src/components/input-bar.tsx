@@ -3,12 +3,11 @@ import { isAbsolute, relative, resolve } from "node:path";
 
 import { useRef, useState, useCallback, useEffect, type RefObject } from "react";
 
-import { TextAttributes } from "@opentui/core";
 
 import type { TextareaRenderable, ScrollBoxRenderable } from "@opentui/core";
 import { useKeyboard, useRenderer } from "@opentui/react";
 import type { KeyBinding } from "@opentui/core";
-import { useNavigate } from "react-router";
+import { useLocation, useNavigate } from "react-router";
 import { EmptyBorder } from "./border";
 import { StatusBar } from "./status-bar";
 import { CommandMenu } from "./command-menu";
@@ -17,10 +16,13 @@ import { useCommandMenu } from "./command-menu/use-command-menu";
 import { useToast } from "../providers/toast";
 import { useKeyboardLayer } from "../providers/keyboard-layer";
 import { useDialog } from "../providers/dialog";
+import { usePanel } from "../providers/panel";
 import { useTheme } from "../providers/theme";
 import { usePromptConfig } from "../providers/prompt-config";
 import type { Mode } from "@easycode/database/enums";
 import { getModeColor } from "../lib/mode";
+import { Text } from "./text";
+import { ScrollArea } from "./scroll-area";
 
 const MAX_VISIBLE_MENTIONS = 8;
 const MAX_FALLBACK_MENTION_CANDIDATES = 32;
@@ -218,13 +220,13 @@ function FileMentionMenu({
   if (candidates.length === 0) {
     return (
       <box paddingX={1}>
-        <text attributes={TextAttributes.DIM}>No matching files or folders</text>
+        <Text quiet>No matching files or folders</Text>
       </box>
     );
   }
 
   return (
-    <scrollbox ref={scrollRef} height={visibleHeight}>
+    <ScrollArea ref={scrollRef} height={visibleHeight}>
       {candidates.map((candidate, index) => {
         const isSelected = index === selectedIndex;
 
@@ -240,20 +242,20 @@ function FileMentionMenu({
             onMouseDown={() => onExecute(index)}
           >
             <box flexGrow={1} flexShrink={1} overflow="hidden">
-              <text selectable={false} fg={isSelected ? "black" : "white"}>
+              <Text selectable={false} selected={isSelected}>
                 {candidate.path}
-              </text>
+              </Text>
             </box>
 
             <box width={8} alignItems="flex-end" flexShrink={0}>
-              <text selectable={false} fg={isSelected ? "black" : "gray"}>
+              <Text selectable={false} selected={isSelected} quiet>
                 {candidate.kind === "directory" ? "Folder" : "File"}
-              </text>
+              </Text>
             </box>
           </box>
         );
       })}
-    </scrollbox>
+    </ScrollArea>
   );
 };
 
@@ -279,6 +281,8 @@ export function InputBar({ onSubmit, disabled = false }: Props) {
 
   const renderer = useRenderer();
   const navigate = useNavigate();
+  const { pathname } = useLocation();
+  const panel = usePanel();
   const toast = useToast();
   const dialog = useDialog();
   const { colors } = useTheme();
@@ -403,11 +407,15 @@ export function InputBar({ onSubmit, disabled = false }: Props) {
         setMode,
         setModel,
         submit: onSubmit,
+        showPanel: (tab) => {
+          if (pathname.startsWith("/sessions/")) panel.show(tab ?? panel.tab);
+          else toast.show({ message: "Start a conversation first. The panel shows what happens in it." });
+        },
       });
     } else {
       textarea.insertText(command.value + " ");
     }
-  }, [renderer, toast, dialog, navigate, mode, setMode, setModel, onSubmit]);
+  }, [renderer, toast, dialog, navigate, mode, setMode, setModel, onSubmit, panel, pathname]);
 
   const handleCommandExecute = useCallback(
     (index: number) => {
@@ -600,6 +608,10 @@ export function InputBar({ onSubmit, disabled = false }: Props) {
           <textarea
             ref={textareaRef}
             focused={canType}
+            textColor={colors.text}
+            focusedTextColor={colors.text}
+            placeholderColor={colors.quiet}
+            cursorColor={colors.text}
             onMouseDown={(event) => {
               // A click would focus it while something else has the keyboard
               if (!canType) event.preventDefault();

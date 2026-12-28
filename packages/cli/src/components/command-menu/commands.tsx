@@ -11,6 +11,8 @@ import type { Command } from "./types";
 import { performLogin } from "../../lib/oauth";
 import { clearAuth } from "../../lib/auth";
 
+export const DEPLOY_MESSAGE = "Analyze this project and suggest the best ways to deploy it.";
+
 export const COMMANDS: Command[] = [
   {
     name: "new",
@@ -45,8 +47,26 @@ export const COMMANDS: Command[] = [
     value: "/deploy",
     action: (ctx) => {
       ctx.setMode(Mode.DEPLOY);
-      ctx.submit("Analyze this project and suggest the best ways to deploy it.", Mode.DEPLOY);
+      ctx.submit(DEPLOY_MESSAGE, Mode.DEPLOY);
     },
+  },
+  {
+    name: "changes",
+    description: "See the files and lines changed so far",
+    value: "/changes",
+    action: (ctx) => ctx.showPanel("changes"),
+  },
+  {
+    name: "panel",
+    description: "Show tasks, changes and agents (ctrl+p)",
+    value: "/panel",
+    action: (ctx) => ctx.showPanel(),
+  },
+  {
+    name: "team",
+    description: "Split a job between agents that work side by side",
+    // No action: it stays in the text box for the user to finish
+    value: "/team",
   },
   {
     name: "models",

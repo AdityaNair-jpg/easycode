@@ -1,12 +1,13 @@
 import { useState, useRef, useCallback, useEffect } from "react";
 import { EventSourceParserStream } from "eventsource-parser/stream";
-import prettyMs from "pretty-ms";
 import type { ClientResponse } from "hono/client";
 import { apiClient } from "../lib/api-client";
+import { formatDuration } from "../lib/format";
 import { getErrorMessage } from "../lib/http-errors";
 import type { Mode } from "@easycode/database/enums";
 import { 
   chatStreamEventSchema, 
+  type AgentRun,
   type ApprovalRequest,
   type SupportedChatModelId
 } from "@easycode/shared";
@@ -18,6 +19,8 @@ export type ClientToolCallPart = {
   args: Record<string, unknown>;
   result?: string;
   status: "calling" | "done";
+  // Live state of the agents a runAgents call started, until it has a result
+  agents?: AgentRun[];
 };
 
 export type ClientMessagePart =
@@ -53,7 +56,10 @@ type StreamingState =
       // Commands waiting for the user's yes or no, oldest first
       approvals: ApprovalRequest[];
       mode: Mode;
-      model: SupportedChatModelId
+      model: SupportedChatModelId;
+      startedAt: number;
+      // Set while the provider's rate limit holds the reply up
+      pausedUntil: number | null;
     };
 
 type ActiveStream = {
@@ -63,6 +69,8 @@ type ActiveStream = {
   model: SupportedChatModelId;
   parts: ClientMessagePart[];
   approvals: ApprovalRequest[];
+  startedAt: number;
+  pausedUntil: number | null;
   interruptedCaptured: boolean;
 };
 
@@ -86,6 +94,8 @@ export function useChat(
   const [streaming, setStreaming] = useState<StreamingState>({
     status: "idle"
   });
+  // Unknown until the first reply, because it isn't stored
+  const [contextTokens, setContextTokens] = useState<number | null>(null);
   const activeStreamRef = useRef<ActiveStream | null>(null);
 
   const updateMessages = useCallback((updater: (prev: Message[]) => Message[]) => {
@@ -98,7 +108,7 @@ export function useChat(
 
   const emitUpdate = useCallback((
     requestId: string,
-    update: Partial<Pick<ActiveStream, "parts" | "approvals">>,
+    update: Partial<Pick<ActiveStream, "parts" | "approvals" | "pausedUntil">>,
   ) => {
     if (!isActiveRequest(requestId)) return;
 
@@ -112,6 +122,8 @@ export function useChat(
       approvals: activeStream.approvals,
       mode: activeStream.mode,
       model: activeStream.model,
+      startedAt: activeStream.startedAt,
+      pausedUntil: activeStream.pausedUntil,
     });
   }, [isActiveRequest]);
 
@@ -133,7 +145,19 @@ export function useChat(
     }
 
     activeStream.interruptedCaptured = true;
-    const parts = [...activeStream.parts];
+    // Nothing goes on after the reply has ended, apart from deploy commands
+    const parts = activeStream.parts.map((part): ClientMessagePart =>
+      part.type === "tool-call" && part.agents
+        ? {
+            ...part,
+            agents: part.agents.map((agent) =>
+              agent.status === "waiting" || agent.status === "running"
+                ? { ...agent, status: "stopped", pausedUntil: undefined }
+                : agent,
+            ),
+          }
+        : part,
+    );
     const fullText = parts
       .filter((p) => p.type === "text")
       .map((p) => p.text)
@@ -219,8 +243,12 @@ export function useChat(
           emitParts(activeStream.requestId, parts);
           break;
         }
-        case "tool-call":
-          parts.push({
+        case "tool-call": {
+          const early = parts.find(
+            (p): p is ClientToolCallPart => p.type === "tool-call" && p.id === event.toolCallId,
+          );
+          if (early) early.args = event.args;
+          else parts.push({
             type: "tool-call",
             id: event.toolCallId,
             name: event.toolName,
@@ -229,6 +257,7 @@ export function useChat(
           });
           emitParts(activeStream.requestId, parts);
           break;
+        }
         case "tool-result": {
           const tc = parts.find(
             (p): p is ClientToolCallPart => p.type === "tool-call" && p.id === event.toolCallId,
@@ -240,6 +269,34 @@ export function useChat(
           emitParts(activeStream.requestId, parts);
           break;
         }
+        case "agent-update": {
+          // The first update can overtake the call it belongs to
+          let call = parts.find(
+            (p): p is ClientToolCallPart => p.type === "tool-call" && p.id === event.toolCallId,
+          );
+          if (!call) {
+            call = { type: "tool-call", id: event.toolCallId, name: "runAgents", args: {}, status: "calling" };
+            parts.push(call);
+          }
+
+          const agents = call.agents ?? [];
+          const known = agents.find(({ id }) => id === event.agent.id);
+          const agent: AgentRun = {
+            ...event.agent,
+            changes: [...(known?.changes ?? []), ...(event.change ? [event.change] : [])],
+          };
+          call.agents = known
+            ? agents.map((other) => (other.id === agent.id ? agent : other))
+            : [...agents, agent];
+          emitParts(activeStream.requestId, parts);
+          break;
+        }
+        case "usage":
+          setContextTokens(event.contextTokens);
+          break;
+        case "paused":
+          emitUpdate(activeStream.requestId, { pausedUntil: event.until });
+          break;
         case "approval-request": {
           const { type: _, ...approval } = event;
           emitUpdate(activeStream.requestId, {
@@ -273,13 +330,15 @@ export function useChat(
                 content: fullText,
                 mode: activeStream.mode,
                 model: activeStream.model,
-                duration: prettyMs(event.durationMs),
+                duration: formatDuration(event.durationMs),
                 parts: [...parts],
               },
             ]);
           break;
         }
         case "error":
+          // What it did before the error stays on screen
+          captureInterruptedMessage(activeStream);
           updateMessages((prev) => [
             ...prev,
             {
@@ -291,7 +350,7 @@ export function useChat(
           break;
       }
     }
-  }, [updateMessages, emitParts, emitUpdate, isActiveRequest]);
+  }, [updateMessages, emitParts, emitUpdate, isActiveRequest, captureInterruptedMessage]);
 
   const runStream = useCallback(async (
     { mode, model, request }: RunStreamParams
@@ -304,11 +363,13 @@ export function useChat(
       model,
       parts: [],
       approvals: [],
+      startedAt: Date.now(),
+      pausedUntil: null,
       interruptedCaptured: false,
     };
 
     activeStreamRef.current = activeStream;
-    setStreaming({ status: "streaming", parts: [], approvals: [], mode, model });
+    emitUpdate(activeStream.requestId, {});
 
     try {
       const response = await request(controller);
@@ -332,7 +393,7 @@ export function useChat(
     } finally {
       clearStream(activeStream.requestId);
     }
-  }, [clearStream, handleStream, isActiveRequest, updateMessages]);
+  }, [clearStream, emitUpdate, handleStream, isActiveRequest, updateMessages]);
 
   const stopActiveStream = useCallback((
     capturePartial: boolean
@@ -425,6 +486,16 @@ export function useChat(
     });
   }, [emitUpdate, sessionId]);
 
+  const stopAgent = useCallback(async (agentId: string) => {
+    const response = await apiClient.chat[":sessionId"].agents[":agentId"].stop.$post({
+      param: { sessionId, agentId },
+    });
+    // 404 means it has just ended by itself
+    if (!response.ok && response.status !== 404) {
+      throw new Error(await getErrorMessage(response));
+    }
+  }, [sessionId]);
+
   const abort = useCallback(() => {
     stopActiveStream(false);
   }, [stopActiveStream]);
@@ -433,5 +504,5 @@ export function useChat(
     stopActiveStream(true);
   }, [stopActiveStream]);
 
-  return { messages, streaming, submit, abort, interrupt, answerApproval };
+  return { messages, streaming, contextTokens, submit, abort, interrupt, answerApproval, stopAgent };
 };

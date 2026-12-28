@@ -1,9 +1,13 @@
-import { EmptyBorder } from "../border";
 import { useTheme } from "../../providers/theme";
-import type { ClientMessagePart, ClientToolCallPart } from "../../hooks/use-chat";
+import type { ClientMessagePart } from "../../hooks/use-chat";
 import type { Mode } from "@easycode/database/enums";
 import { getModeColor, getModeLabel } from "../../lib/mode";
-import { TextAttributes } from "@opentui/core";
+import { getAgents, getTasks } from "../../lib/parts";
+import { getReplySections } from "../../lib/reply-sections";
+import { StepList } from "./step-list";
+import { TaskLine } from "./task-line";
+import { TeamCard } from "./team-card";
+import { Text } from "../text";
 
 type Props = {
   parts: ClientMessagePart[];
@@ -12,43 +16,6 @@ type Props = {
   duration?: string;
   streaming?: boolean;
   interrupted?: boolean;
-};
-
-function formatToolName(name: string): string {
-  return name
-    .replace(/([a-z0-9])([A-Z])/g, "$1 $2")
-    .replace(/^./, (c) => c.toUpperCase());
-};
-
-function formatToolArgs(tc: ClientToolCallPart): string {
-  // The reason is shown when asking for approval; here it would only repeat
-  if (tc.name === "runCommand") return String(tc.args.command);
-  return Object.values(tc.args).map(String).join(" ");
-};
-
-type PartGroup = {
-  type: ClientMessagePart["type"];
-  parts: ClientMessagePart[];
-  key: string;
-};
-
-function groupConsecutiveParts(parts: ClientMessagePart[]): PartGroup[] {
-  const groups: PartGroup[] = [];
-
-  for (let i = 0; i < parts.length; i++) {
-    const part = parts[i]!;
-    const lastGroup = groups[groups.length - 1];
-
-     if (lastGroup && lastGroup.type === part.type) {
-      lastGroup.parts.push(part);
-     } else {
-      const key = 
-        part.type === "tool-call" ? `group-tc-${part.id}` : `group-${part.type}-${i}`;
-      groups.push({ type: part.type, parts: [part], key });
-     }
-  }
-
-  return groups;
 };
 
 export function BotMessage({ 
@@ -60,100 +27,67 @@ export function BotMessage({
   interrupted = false,
 }: Props) {
   const { colors, syntaxStyle } = useTheme();
-  // Only the part still being written is incomplete markdown
-  const lastPart = parts[parts.length - 1];
+  const sections = getReplySections(parts);
 
   return (
-    <box width="100%" alignItems="center">
-      {groupConsecutiveParts(parts).map((group) => (
-        <box key={group.key} paddingY={1} width="100%">
-          {group.parts.map((part, j) => {
-            if (part.type === "reasoning") {
-              return (
-                <box
-                  key={`reasoning-${j}`}
-                  border={["left"]}
-                  borderColor={colors.thinkingBorder}
-                  customBorderChars={{
-                    ...EmptyBorder,
-                    vertical: "│",
-                  }}
-                  width="100%"
-                  paddingX={2}
-                >
-                  <text attributes={TextAttributes.DIM}>
-                    <em fg={colors.thinking}>Thinking:</em> {part.text}
-                  </text>
-                </box>
-              );
-            }
+    <box width="100%" alignItems="center" gap={1} paddingTop={1}>
+      {sections.map((section, index) => {
+        const isCurrent = streaming && index === sections.length - 1;
 
-            if (part.type === "tool-call") {
-              return (
-                <box
-                  key={part.id}
-                  border={["left"]}
-                  borderColor={colors.thinkingBorder}
-                  customBorderChars={{
-                    ...EmptyBorder,
-                    vertical: "│",
-                  }}
-                  width="100%"
-                  paddingX={2}
-                >
-                  <text attributes={TextAttributes.DIM}>
-                    <em fg={colors.info}>{formatToolName(part.name)}:</em> {formatToolArgs(part)}
-                    {part.status === "calling" ? " …" : ""}
-                  </text>
-                </box>
-              );
-            }
-
-            if (part.type === "text") {
-              return (
-                <box key={`text-${j}`} paddingX={3} width="100%">
-                  <markdown
-                    content={part.text}
-                    syntaxStyle={syntaxStyle}
-                    streaming={streaming && part === lastPart}
-                  />
-                </box>
-              );
-            }
-            
-            return null;
-          })}
-        </box>
-      ))}
+        if (section.type === "team") {
+          return <TeamCard key={section.key} agents={getAgents(section.part)} />;
+        }
+        if (section.type === "text") {
+          return (
+            <box key={section.key} paddingX={3} width="100%">
+              <markdown
+                content={section.part.text}
+                fg={colors.text}
+                syntaxStyle={syntaxStyle}
+                // Only the text still being written is incomplete markdown
+                streaming={isCurrent}
+              />
+            </box>
+          );
+        }
+        return (
+          <box key={section.key} width="100%">
+            <StepList steps={section.steps} streaming={streaming} isCurrent={isCurrent} />
+            {section.taskList ? (
+              <TaskLine tasks={getTasks([section.taskList])} color={getModeColor(mode, colors)} />
+            ) : null}
+          </box>
+        );
+      })}
 
       <box paddingX={3} paddingBottom={1} gap={1} width="100%">
         <box flexDirection="row" gap={2}>
           
-          <text
-            attributes={interrupted ? TextAttributes.DIM : 0}
+          <Text
+            quiet={interrupted}
             fg={interrupted ? undefined : getModeColor(mode, colors)}
           >
             ◉
-          </text>
+          </Text>
           
           <box flexDirection="row" gap={1}>
             
-            <text attributes={interrupted ? TextAttributes.DIM : 0}>
+            <Text quiet={interrupted}>
               {getModeLabel(mode)}
-            </text>
+            </Text>
 
-            <text attributes={TextAttributes.DIM} fg={colors.dimSeparator}>
+            <Text fg={colors.dimSeparator}>
               ›
-            </text>
-            <text attributes={TextAttributes.DIM}>{model}</text>
+            </Text>
+            <Text quiet>{model}</Text>
             {(duration || interrupted) && (
               <>
-                <text attributes={TextAttributes.DIM} fg={colors.dimSeparator}>
+                <Text fg={colors.dimSeparator}>
                   ›
-                </text>
-                <text attributes={TextAttributes.DIM}>
+                </Text>
+                <Text quiet>
                   {interrupted ? "interrupted" : duration}
-                </text>
+                </Text>
               </>
             )}
           </box>

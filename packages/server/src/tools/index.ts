@@ -1,11 +1,10 @@
 import type { Mode } from "@easycode/database/enums";
-import { createReadFileTool } from "./read-file";
-import { createListDirectoryTool } from "./list-directory";
+import { createReadOnlyTools } from "./read-only";
 import { createWriteFileTool } from "./write-file";
 import { createEditFileTool } from "./edit-file";
-import { createGrepTool } from "./grep";
-import { createGlobTool } from "./glob";
 import { createBashTool } from "./bash";
+import { createRunAgentsTool, type AgentsContext } from "./run-agents";
+import { createUpdateTasksTool } from "./update-tasks";
 import { createDeployTools, type DeployContext } from "./deploy";
 
 export function createTools(
@@ -13,18 +12,18 @@ export function createTools(
   mode: Mode,
   // Without a way to ask the user, deploy commands that need a yes get a no
   deploy: Omit<DeployContext, "cwd"> = { sessionId: "", requestApproval: async () => false },
+  agents?: AgentsContext,
 ) {
-  // Deploying means working next to credentials, which the model never needs
-  const hideSecrets = mode === "DEPLOY";
-  const readOnlyTools = {
-    readFile: createReadFileTool(cwd, { hideSecrets }),
-    listDirectory: createListDirectoryTool(cwd),
-    grep: createGrepTool(cwd, { hideSecrets }),
-    glob: createGlobTool(cwd),
+  const readOnlyTools = createReadOnlyTools(cwd, mode);
+
+  const sharedTools = {
+    ...readOnlyTools,
+    updateTasks: createUpdateTasksTool(),
+    ...(agents && { runAgents: createRunAgentsTool(cwd, mode, agents) }),
   };
 
   if (mode === "PLAN") {
-    return readOnlyTools;
+    return sharedTools;
   }
 
   const writeTools = {
@@ -33,8 +32,8 @@ export function createTools(
   };
 
   if (mode === "DEPLOY") {
-    return { ...readOnlyTools, ...writeTools, ...createDeployTools({ cwd, ...deploy }) };
+    return { ...sharedTools, ...writeTools, ...createDeployTools({ cwd, ...deploy }) };
   }
 
-  return { ...readOnlyTools, ...writeTools, bash: createBashTool(cwd) };
+  return { ...sharedTools, ...writeTools, bash: createBashTool(cwd) };
 };

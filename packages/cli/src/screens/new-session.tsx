@@ -2,6 +2,7 @@ import { useEffect, useMemo, useRef } from "react";
 import { z } from "zod";
 import { Mode } from "@easycode/database/enums";
 import { useNavigate, useLocation } from "react-router";
+import { SessionBar } from "../components/session-bar";
 import { SessionShell } from "../components/session-shell";
 import { UserMessage } from "../components/messages";
 import { useToast } from "../providers/toast";
@@ -82,7 +83,12 @@ export function NewSession() {
   if (!state) return null;
 
   return (
-    <SessionShell onSubmit={() => {}} inputDisabled loading>
+    <SessionShell
+      bar={<SessionBar title={state.message} changes={[]} contextTokens={null} />}
+      onSubmit={() => {}}
+      inputDisabled
+      loading
+    >
       <UserMessage message={state.message} mode={state.mode} />
     </SessionShell>
   );

@@ -3,6 +3,7 @@ import { useDialog } from "../../providers/dialog";
 import { DialogSearchList } from "../dialog-search-list";
 import { Mode } from "@easycode/database/enums";
 import type { SupportedChatModelId } from "@easycode/shared";
+import { Text } from "../text";
 
 type ModelsDialogContentProps = {
   models: SupportedChatModelId[];
@@ -29,9 +30,9 @@ export const ModelsDialogContent = ({
       onSelect={handleSelect}
       filterFn={(modelId, query) => modelId.toLowerCase().includes(query.toLowerCase())}
       renderItem={(modelId, isSelected) => (
-        <text selectable={false} fg={isSelected ? "black" : "white"}>
+        <Text selectable={false} selected={isSelected}>
           {modelId}
-        </text>
+        </Text>
       )}
       getKey={(modelId) => modelId}
       placeholder="Search models"

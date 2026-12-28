@@ -3,6 +3,7 @@ import { useDialog } from "../../providers/dialog";
 import { DialogSearchList } from "../dialog-search-list";
 import type { Mode } from "@easycode/database/enums";
 import { MODES, getModeLabel } from "../../lib/mode";
+import { Text } from "../text";
 
 type AgentsDialogContentProps = {
   currentMode: Mode;
@@ -29,10 +30,10 @@ export const AgentsDialogContent = ({
       onSelect={handleSelect}
       filterFn={(item, query) => getModeLabel(item).toLowerCase().includes(query.toLowerCase())}
       renderItem={(item, isSelected) => (
-        <text selectable={false} fg={isSelected ? "black" : "white"}>
+        <Text selectable={false} selected={isSelected}>
           {item === currentMode ? " • " : "   "}
           {getModeLabel(item)}
-        </text>
+        </Text>
       )}
       getKey={(item) => item}
       placeholder="Search agents"

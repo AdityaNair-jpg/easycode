@@ -2,6 +2,7 @@ import type { Mode } from "@easycode/database/enums";
 import { EmptyBorder } from "../border";
 import { useTheme } from "../../providers/theme";
 import { getModeColor } from "../../lib/mode";
+import { Text } from "../text";
 
 type Props = {
   message: string;
@@ -30,7 +31,7 @@ export function UserMessage({ message, mode }: Props) {
           backgroundColor={colors.surface}
           width="100%"
         >
-          <text>{message}</text>
+          <Text>{message}</Text>
         </box>
       </box>
     </box>

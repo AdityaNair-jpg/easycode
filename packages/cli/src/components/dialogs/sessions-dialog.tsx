@@ -1,5 +1,4 @@
 import { useCallback, useEffect, useState } from "react";
-import { TextAttributes } from "@opentui/core";
 import { format } from "date-fns";
 import { useNavigate } from "react-router";
 import { useDialog } from "../../providers/dialog";
@@ -8,6 +7,7 @@ import { apiClient } from "../../lib/api-client";
 import { getErrorMessage } from "../../lib/http-errors";
 import { DialogSearchList } from "../dialog-search-list";
 import type { InferResponseType } from "hono/client";
+import { Text } from "../text";
 
 type Session = InferResponseType<(typeof apiClient.sessions)["$get"], 200>[number];
 
@@ -63,7 +63,7 @@ export const SessionsDialogContent = () => {
   if (loading) {
     return (
       <box flexDirection="column">
-        <text attributes={TextAttributes.DIM}>Loading sessions...</text>
+        <Text quiet>Loading sessions...</Text>
       </box>
     );
   }
@@ -75,17 +75,17 @@ export const SessionsDialogContent = () => {
       filterFn={(s, query) => s.title.toLowerCase().includes(query.toLowerCase())}
       renderItem={(session, isSelected) => (
         <>
-          <text selectable={false} fg={isSelected ? "black" : "white"}>
+          <Text selectable={false} selected={isSelected}>
             {session.title}
-          </text>
+          </Text>
           <box flexGrow={1} />
-          <text
+          <Text
             selectable={false}
-            fg={isSelected ? "black" : undefined}
-            attributes={TextAttributes.DIM}
+            selected={isSelected}
+            quiet
           >
             {format(new Date(session.createdAt), "hh:mm a")}
-          </text>
+          </Text>
         </>
       )}
       getKey={(s) => s.id}

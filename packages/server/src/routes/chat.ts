@@ -7,8 +7,10 @@ import { db } from "@easycode/database/client";
 import { Mode, MessageStatus } from "@easycode/database/enums";
 import type { Prisma } from "@easycode/database";
 import { 
+  type AgentRun,
   type ApprovalRequest,
   type ChatStreamEvent,
+  type FileChange,
   type MessagePart,
   toolCallArgsSchema,
   messagePartsSchema,
@@ -17,8 +19,10 @@ import { createTools } from "../tools";
 import { buildSystemPrompt } from "../system-prompt";
 import { checkShell } from "../lib/shell";
 import { analyzeProject, formatAnalysis } from "../deploy/analyze-project";
+import { stopAgent } from "../agents/running-agents";
 import { answerApproval, openApproval } from "../deploy/approvals";
 import { getRunningCommands, getUnreportedCommands, markReported, type CommandReport } from "../deploy/commands";
+import { waitOutRateLimits } from "../lib/rate-limit";
 import { isSupportedChatModel, resolveChatModel } from "../lib/models";
 import type { AuthenticatedEnv } from "../middleware/require-auth";
 
@@ -155,9 +159,27 @@ async function streamAIResponse(
     await stream.writeSSE({ event: "approval-request", data: JSON.stringify(event) });
     return answer;
   };
-  const tools = cwd ? createTools(cwd, mode, { sessionId, requestApproval }) : undefined;
-  const parts: MessagePart[] = [];
   const resolvedModel = resolveChatModel(model);
+  // The agents each runAgents call has started, for showing and storing them
+  // before the call has a result
+  const teams = new Map<string, Map<string, AgentRun>>();
+  const sendAgentUpdate = async (toolCallId: string, agent: AgentRun, change?: FileChange) => {
+    const team = teams.get(toolCallId) ?? new Map<string, AgentRun>();
+    teams.set(toolCallId, team.set(agent.id, agent));
+
+    const { changes: _, ...current } = agent;
+    const event: ChatStreamEvent = { type: "agent-update", toolCallId, agent: current, change };
+    await stream.writeSSE({ event: "agent-update", data: JSON.stringify(event) });
+  };
+  const tools = cwd
+    ? createTools(
+        cwd,
+        mode,
+        { sessionId, requestApproval },
+        { sessionId, model: resolvedModel, onUpdate: sendAgentUpdate },
+      )
+    : undefined;
+  const parts: MessagePart[] = [];
 
   const persistInterruptedMessage = async () => {
     const fullText = parts
@@ -167,6 +189,16 @@ async function streamAIResponse(
     
     if (fullText.length === 0 && parts.length === 0) {
       return;
+    }
+
+    // Agents cut off along with the reply still did what they did
+    for (const part of parts) {
+      const team = part.type === "tool-call" && !part.result && teams.get(part.id);
+      if (!team) continue;
+      const agents = [...team.values()].map((agent) =>
+        ["waiting", "running"].includes(agent.status) ? { ...agent, status: "stopped" } : agent,
+      );
+      part.result = JSON.stringify({ agents });
     }
 
     const elapsedMs = Date.now() - startTime;
@@ -230,7 +262,10 @@ async function streamAIResponse(
 
   try {
     const result = aiStreamText({
-      model: resolvedModel.model,
+      model: waitOutRateLimits(resolvedModel.model, async (until) => {
+        const event: ChatStreamEvent = { type: "paused", until };
+        await stream.writeSSE({ event: "paused", data: JSON.stringify(event) });
+      }),
       system: buildSystemPrompt({ cwd, mode }),
       messages: withNotes(history, await getNotes()),
       tools,
@@ -309,6 +344,24 @@ async function streamAIResponse(
         await stream.writeSSE({ event: "tool-result", data: JSON.stringify(event) });
       }
 
+      if (part.type === "finish-step" && part.usage.inputTokens !== undefined) {
+        const event: ChatStreamEvent = {
+          type: "usage",
+          contextTokens: part.usage.inputTokens + (part.usage.outputTokens ?? 0),
+        };
+        await stream.writeSSE({ event: "usage", data: JSON.stringify(event) });
+      }
+
+      if (part.type === "tool-error") {
+        const message = part.error instanceof Error ? part.error.message : String(part.error);
+        const result = JSON.stringify({ error: message });
+        const failed = parts.find((p) => p.type === "tool-call" && p.id === part.toolCallId);
+        if (failed?.type === "tool-call") failed.result = result;
+
+        const event: ChatStreamEvent = { type: "tool-result", toolCallId: part.toolCallId, result };
+        await stream.writeSSE({ event: "tool-result", data: JSON.stringify(event) });
+      }
+
       if (part.type === "error") {
         throw part.error;
       }
@@ -358,6 +411,8 @@ async function streamAIResponse(
 
     const message = err instanceof Error ? err.message : String(err);
 
+    // Files may have changed before it failed, so what it did stays visible
+    await persistInterruptedMessage();
     await db.message.create({
       data: {
         sessionId,
@@ -465,6 +520,23 @@ const app = new Hono<AuthenticatedEnv>()
 
     if (!answerApproval(session.id, approvalId, c.req.valid("json").approved)) {
       return c.json({ error: "This command is no longer waiting for an answer" }, 404);
+    }
+
+    return c.json({ ok: true });
+  })
+  .post("/:sessionId/agents/:agentId/stop", async (c) => {
+    const { sessionId, agentId } = c.req.param();
+    const session = await db.session.findUnique({
+      where: { id: sessionId, userId: c.get("userId") },
+      select: { id: true },
+    });
+
+    if (!session) {
+      return c.json({ error: "Session not found" }, 404);
+    }
+
+    if (!stopAgent(session.id, agentId)) {
+      return c.json({ error: "This agent is no longer running" }, 404);
     }
 
     return c.json({ ok: true });

@@ -1,4 +1,7 @@
-export type ThemeColors = {
+import { getContrast, getLuminance, mixHex, readableOn } from "./lib/contrast";
+
+// What each theme below picks itself
+type BaseColors = {
   primary: string;
   planMode: string;
   deployMode: string;
@@ -14,12 +17,47 @@ export type ThemeColors = {
   dimSeparator: string;
 };
 
+export type ThemeColors = BaseColors & {
+  text: string;
+  // For what matters less, but still has to be read
+  quiet: string;
+  onSelection: string;
+};
+
+export type ThemeKind = "dark" | "light";
+
 export type Theme = {
   name: string;
+  kind: ThemeKind;
   colors: ThemeColors;
 };
 
-export const THEMES: Theme[] = [
+type BaseTheme = {
+  name: string;
+  colors: BaseColors;
+};
+
+const READABLE = 4.5;
+
+// The text colors follow from the background, so every theme is readable
+function completeTheme({ name, colors }: BaseTheme): Theme {
+  const kind = getLuminance(colors.background) > 0.4 ? "light" : "dark";
+  const text = mixHex(kind === "light" ? "#000000" : "#FFFFFF", colors.background, kind === "light" ? 0.85 : 0.94);
+
+  let share = 0.55;
+  let quiet = text;
+  do {
+    quiet = mixHex(text, colors.background, share);
+    share += 0.05;
+  } while (
+    share <= 1 &&
+    Math.min(getContrast(quiet, colors.background), getContrast(quiet, colors.surface)) < READABLE
+  );
+
+  return { name, kind, colors: { ...colors, text, quiet, onSelection: readableOn(colors.selection) } };
+};
+
+const DARK_THEMES: BaseTheme[] = [
   {
     name: "Nightfox",
     colors: {
@@ -119,7 +157,7 @@ export const THEMES: Theme[] = [
       selection: "#81A1C1",
       thinking: "#B48EAD",
       success: "#A3BE8C",
-      error: "#BF616A",
+      error: "#D9828B",
       info: "#88C0D0",
       background: "#2E3440",
       surface: "#3B4252",
@@ -366,12 +404,12 @@ export const THEMES: Theme[] = [
     name: "Solarized Dark",
     colors: {
       primary: "#268BD2",
-      planMode: "#6C71C4",
+      planMode: "#8A8FDB",
       deployMode: "#B58900",
       selection: "#6BC0CC",
       thinking: "#6C71C4",
       success: "#859900",
-      error: "#DC322F",
+      error: "#F0625F",
       info: "#2AA198",
       background: "#002B36",
       surface: "#073642",
@@ -443,7 +481,7 @@ export const THEMES: Theme[] = [
       selection: "#7E9CD8",
       thinking: "#957FB8",
       success: "#76946A",
-      error: "#C34043",
+      error: "#E46876",
       info: "#7E9CD8",
       background: "#1F1F28",
       surface: "#2A2A37",
@@ -598,4 +636,158 @@ export const THEMES: Theme[] = [
   },
 ];
 
-export const DEFAULT_THEME = THEMES.find((t) => t.name === "Nightfox")!;
+// Their accents are darker than in the originals where those are too pale to
+// read as text
+const LIGHT_THEMES: BaseTheme[] = [
+  {
+    name: "Dayfox",
+    colors: {
+      primary: "#256F76",
+      planMode: "#6E33CE",
+      deployMode: "#A24F02",
+      selection: "#2848A9",
+      thinking: "#6E33CE",
+      success: "#396847",
+      error: "#A5222F",
+      info: "#2848A9",
+      background: "#F6F2EE",
+      surface: "#E9E3DC",
+      dialogSurface: "#FBF9F6",
+      thinkingBorder: "#CDBFB1",
+      dimSeparator: "#A2978C",
+    },
+  },
+  {
+    name: "GitHub Light",
+    colors: {
+      primary: "#0969DA",
+      planMode: "#8250DF",
+      deployMode: "#BC4C00",
+      selection: "#0969DA",
+      thinking: "#8250DF",
+      success: "#1A7F37",
+      error: "#CF222E",
+      info: "#0550AE",
+      background: "#FFFFFF",
+      surface: "#F1F4F7",
+      dialogSurface: "#FFFFFF",
+      thinkingBorder: "#D1D9E0",
+      dimSeparator: "#A0A9B3",
+    },
+  },
+  {
+    name: "Catppuccin Latte",
+    colors: {
+      primary: "#1B5CDC",
+      planMode: "#8136E3",
+      deployMode: "#AD4407",
+      selection: "#1B5CDC",
+      thinking: "#8136E3",
+      success: "#2E731F",
+      error: "#CA0E37",
+      info: "#127076",
+      background: "#EFF1F5",
+      surface: "#E0E3EA",
+      dialogSurface: "#F7F8FA",
+      thinkingBorder: "#BCC0CC",
+      dimSeparator: "#9CA0B0",
+    },
+  },
+  {
+    name: "One Light",
+    colors: {
+      primary: "#3767D0",
+      planMode: "#A626A4",
+      deployMode: "#906301",
+      selection: "#3767D0",
+      thinking: "#A626A4",
+      success: "#3C793B",
+      error: "#B9463B",
+      info: "#0173A4",
+      background: "#FAFAFA",
+      surface: "#EEEEF0",
+      dialogSurface: "#FFFFFF",
+      thinkingBorder: "#D3D3D6",
+      dimSeparator: "#A0A1A7",
+    },
+  },
+  {
+    name: "Solarized Light",
+    colors: {
+      primary: "#1E6CA4",
+      planMode: "#5D61A9",
+      deployMode: "#B54314",
+      selection: "#1E6CA4",
+      thinking: "#5D61A9",
+      success: "#606E00",
+      error: "#C42C2A",
+      info: "#1E746D",
+      background: "#FDF6E3",
+      surface: "#EEE8D5",
+      dialogSurface: "#FFFBF0",
+      thinkingBorder: "#D6CFB8",
+      dimSeparator: "#A0A797",
+    },
+  },
+  {
+    name: "Gruvbox Light",
+    colors: {
+      primary: "#8A5A0F",
+      planMode: "#8F3F71",
+      deployMode: "#AF3A03",
+      selection: "#076678",
+      thinking: "#8F3F71",
+      success: "#6A660C",
+      error: "#9D0006",
+      info: "#076678",
+      background: "#FBF1C7",
+      surface: "#EFE0B8",
+      dialogSurface: "#FDF7DC",
+      thinkingBorder: "#D5C4A1",
+      dimSeparator: "#A89984",
+    },
+  },
+  {
+    name: "Rosé Pine Dawn",
+    colors: {
+      primary: "#945A57",
+      planMode: "#736287",
+      deployMode: "#8F6020",
+      selection: "#286983",
+      thinking: "#736287",
+      success: "#417079",
+      error: "#995468",
+      info: "#286983",
+      background: "#FAF4ED",
+      surface: "#F2E9E1",
+      dialogSurface: "#FFFCF8",
+      thinkingBorder: "#DFDAD9",
+      dimSeparator: "#A8A2B8",
+    },
+  },
+  {
+    name: "Everforest Light",
+    colors: {
+      primary: "#616F01",
+      planMode: "#9E4B84",
+      deployMode: "#A45419",
+      selection: "#2C7096",
+      thinking: "#9E4B84",
+      success: "#267758",
+      error: "#BA403D",
+      info: "#2C7096",
+      background: "#FDF6E3",
+      surface: "#EFEBD4",
+      dialogSurface: "#FFFBEF",
+      thinkingBorder: "#DDD8BE",
+      dimSeparator: "#A6AE9C",
+    },
+  },
+];
+
+export const THEMES: Theme[] = [...LIGHT_THEMES, ...DARK_THEMES].map(completeTheme);
+
+export const DEFAULT_THEMES: Record<ThemeKind, Theme> = {
+  dark: THEMES.find((t) => t.name === "Nightfox")!,
+  light: THEMES.find((t) => t.name === "Dayfox")!,
+};

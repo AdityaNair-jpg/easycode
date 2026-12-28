@@ -9,6 +9,8 @@ type SupportedChatModelDefinition = {
   id: string;
   provider: SupportedProvider;
   pricing: ModelPricing;
+  // The most tokens one request can carry, from the provider's model page
+  maxInputTokens: number;
 };
 
 export const SUPPORTED_CHAT_MODELS = [
@@ -19,6 +21,7 @@ export const SUPPORTED_CHAT_MODELS = [
       inputUsdPerMillionTokens: 3,
       outputUsdPerMillionTokens: 15,
     },
+    maxInputTokens: 1_000_000,
   },
   {
     id: "claude-haiku-4-5",
@@ -27,6 +30,7 @@ export const SUPPORTED_CHAT_MODELS = [
       inputUsdPerMillionTokens: 1,
       outputUsdPerMillionTokens: 5,
     },
+    maxInputTokens: 200_000,
   },
   {
     id: "claude-opus-4-6",
@@ -35,6 +39,7 @@ export const SUPPORTED_CHAT_MODELS = [
       inputUsdPerMillionTokens: 5,
       outputUsdPerMillionTokens: 25,
     },
+    maxInputTokens: 1_000_000,
   },
   {
     id: "gpt-5.4",
@@ -43,6 +48,7 @@ export const SUPPORTED_CHAT_MODELS = [
       inputUsdPerMillionTokens: 2.5,
       outputUsdPerMillionTokens: 15,
     },
+    maxInputTokens: 1_050_000,
   },
   {
     id: "gpt-5.4-mini",
@@ -51,6 +57,7 @@ export const SUPPORTED_CHAT_MODELS = [
       inputUsdPerMillionTokens: 0.75,
       outputUsdPerMillionTokens: 4.5,
     },
+    maxInputTokens: 272_000,
   },
   {
     id: "gpt-5.4-nano",
@@ -59,6 +66,7 @@ export const SUPPORTED_CHAT_MODELS = [
       inputUsdPerMillionTokens: 0.2,
       outputUsdPerMillionTokens: 1.25,
     },
+    maxInputTokens: 272_000,
   },
   {
     id: "gemini-2.5-flash",
@@ -67,6 +75,7 @@ export const SUPPORTED_CHAT_MODELS = [
       inputUsdPerMillionTokens: 0.3,
       outputUsdPerMillionTokens: 2.5,
     },
+    maxInputTokens: 1_048_576,
   },
 ] as const satisfies readonly SupportedChatModelDefinition[];
 

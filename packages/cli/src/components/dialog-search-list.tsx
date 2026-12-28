@@ -32,6 +32,8 @@ export function DialogSearchList<T>({
   emptyText = "No results",
 }: DialogSearchListProps<T>) {
   const [selectedIndex, setSelectedIndex] = useState(0);
+  // Keys can arrive faster than the list is drawn
+  const selectedIndexRef = useRef(0);
   const [searchValue, setSearchValue] = useState("");
   const inputRef = useRef<InputRenderable>(null);
   const scrollRef = useRef<ScrollBoxRenderable>(null);
@@ -41,6 +43,7 @@ export function DialogSearchList<T>({
   const handleContentChange = useCallback(() => {
     const text = inputRef.current?.value ?? "";
     setSearchValue(text);
+    selectedIndexRef.current = 0;
     setSelectedIndex(0);
     onQueryChange?.(text);
 
@@ -55,40 +58,39 @@ export function DialogSearchList<T>({
 
   const visibleHeight = Math.min(filtered.length, MAX_VISIBLE_ITEMS);
 
+  const highlight = (index: number) => {
+    selectedIndexRef.current = index;
+    setSelectedIndex(index);
+    const item = filtered[index];
+    if (item) onHighlight?.(item);
+  };
+
   useKeyboard((key) => {
     if (!isTopLayer("dialog")) return;
 
     if (key.name === "return" || key.name === "enter") {
-      const item = filtered[selectedIndex];
+      const item = filtered[selectedIndexRef.current];
       if (item) {
         onSelect(item);
       }
     } else if (key.name === "up") {
-      setSelectedIndex((i) => {
-        const newIndex = Math.max(0, i - 1);
-        const sb = scrollRef.current;
-        if (sb && newIndex < sb.scrollTop) {
-          sb.scrollTo(newIndex);
-        }
-        const item = filtered[newIndex];
-        if (item && onHighlight) onHighlight(item);
-        return newIndex;
-      });
+      const newIndex = Math.max(0, selectedIndexRef.current - 1);
+      const sb = scrollRef.current;
+      if (sb && newIndex < sb.scrollTop) {
+        sb.scrollTo(newIndex);
+      }
+      highlight(newIndex);
     } else if (key.name === "down") {
-      setSelectedIndex((i) => {
-        const newIndex = Math.min(filtered.length - 1, i + 1);
-        const sb = scrollRef.current;
-        if (sb) {
-          const viewportHeight = sb.viewport.height;
-          const visibleEnd = sb.scrollTop + viewportHeight - 1;
-          if (newIndex > visibleEnd) {
-            sb.scrollTo(newIndex - viewportHeight + 1);
-          }
+      const newIndex = Math.max(0, Math.min(filtered.length - 1, selectedIndexRef.current + 1));
+      const sb = scrollRef.current;
+      if (sb) {
+        const viewportHeight = sb.viewport.height;
+        const visibleEnd = sb.scrollTop + viewportHeight - 1;
+        if (newIndex > visibleEnd) {
+          sb.scrollTo(newIndex - viewportHeight + 1);
         }
-        const item = filtered[newIndex];
-        if (item && onHighlight) onHighlight(item);
-        return newIndex;
-      });
+      }
+      highlight(newIndex);
     }
   });
 
@@ -120,8 +122,7 @@ export function DialogSearchList<T>({
                 overflow="hidden"
                 backgroundColor={isSelected ? colors.selection : undefined}
                 onMouseMove={() => {
-                  setSelectedIndex(i);
-                  if (onHighlight) onHighlight(item);
+                  if (i !== selectedIndexRef.current) highlight(i);
                 }}
                 onMouseDown={() => onSelect(item)}
               >

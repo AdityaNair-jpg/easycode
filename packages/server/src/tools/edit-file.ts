@@ -57,6 +57,6 @@ export function createEditFileTool(cwd: string, claimFile: ClaimFile = () => nul
         return { error: `Failed to edit file: ${message}` };
       }
     },
-    toModelOutput: fileResultForModel,
+    toModelOutput: ({ output }) => fileResultForModel(output),
   });
 };

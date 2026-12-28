@@ -41,6 +41,6 @@ export function createWriteFileTool(cwd: string, claimFile: ClaimFile = () => nu
         return { error: `Failed to write file: ${message}` };
       }
     },
-    toModelOutput: fileResultForModel,
+    toModelOutput: ({ output }) => fileResultForModel(output),
   })
 };

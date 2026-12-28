@@ -1,4 +1,7 @@
-export type ThemeColors = {
+import { getContrast, getLuminance, mixHex, readableOn } from "./lib/contrast";
+
+// What each theme below picks itself
+type BaseColors = {
   primary: string;
   planMode: string;
   deployMode: string;
@@ -14,12 +17,47 @@ export type ThemeColors = {
   dimSeparator: string;
 };
 
+export type ThemeColors = BaseColors & {
+  text: string;
+  // For what matters less, but still has to be read
+  quiet: string;
+  onSelection: string;
+};
+
+export type ThemeKind = "dark" | "light";
+
 export type Theme = {
   name: string;
+  kind: ThemeKind;
   colors: ThemeColors;
 };
 
-export const THEMES: Theme[] = [
+type BaseTheme = {
+  name: string;
+  colors: BaseColors;
+};
+
+const READABLE = 4.5;
+
+// The text colors follow from the background, so every theme is readable
+function completeTheme({ name, colors }: BaseTheme): Theme {
+  const kind = getLuminance(colors.background) > 0.4 ? "light" : "dark";
+  const text = mixHex(kind === "light" ? "#000000" : "#FFFFFF", colors.background, kind === "light" ? 0.85 : 0.94);
+
+  let share = 0.55;
+  let quiet = text;
+  do {
+    quiet = mixHex(text, colors.background, share);
+    share += 0.05;
+  } while (
+    share <= 1 &&
+    Math.min(getContrast(quiet, colors.background), getContrast(quiet, colors.surface)) < READABLE
+  );
+
+  return { name, kind, colors: { ...colors, text, quiet, onSelection: readableOn(colors.selection) } };
+};
+
+const DARK_THEMES: BaseTheme[] = [
   {
     name: "Nightfox",
     colors: {
@@ -597,5 +635,7 @@ export const THEMES: Theme[] = [
     },
   },
 ];
+
+export const THEMES: Theme[] = DARK_THEMES.map(completeTheme);
 
 export const DEFAULT_THEME = THEMES.find((t) => t.name === "Nightfox")!;

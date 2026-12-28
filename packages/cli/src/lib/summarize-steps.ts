@@ -43,7 +43,7 @@ export function summarizeSteps(calls: ClientToolCallPart[]): string {
 
   const pieces = [
     read.size > 0 && `read ${plural(read.size, "file")}`,
-    searches > 0 && `searched ${plural(searches, "time")}`,
+    searches > 0 && `searched ${searches === 1 ? "once" : `${searches} times`}`,
     edited.size > 0 &&
       `edited ${edited.size <= MAX_NAMED_FILES ? [...edited].join(" and ") : plural(edited.size, "file")}`,
     commands > 0 && `ran ${plural(commands, "command")}`,

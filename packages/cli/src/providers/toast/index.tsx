@@ -12,6 +12,7 @@ import type { ToastOptions, ToastVariant } from "./types";
 import { DEFAULT_DURATION } from "./types";
 import { SplitBorderChars } from "../../components/border";
 import { useTheme } from "../theme";
+import { Text } from "../../components/text";
 
 export type ToastContextValue = {
   show: (options: ToastOptions) => void;
@@ -111,9 +112,9 @@ function Toast({ currentToast }: ToastProps) {
       customBorderChars={SplitBorderChars}
     >
       <box flexDirection="column" gap={1} width="100%">
-        <text fg="#E1E1E1" wrapMode="word" width="100%">
+        <Text wrapMode="word" width="100%">
           {currentToast.message}
-        </text>
+        </Text>
       </box>
     </box>
   );

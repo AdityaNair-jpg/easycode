@@ -1,51 +1,22 @@
-import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
-import { homedir } from "node:os";
-import { join } from "node:path";
 import { createContext, useContext, useState, useCallback, useEffect, useMemo } from "react";
 import type { ReactNode } from "react";
-import type { SyntaxStyle } from "@opentui/core";
+import type { SyntaxStyle, ThemeMode } from "@opentui/core";
 import { useRenderer } from "@opentui/react";
-import type { ThemeColors, Theme } from "../../theme";
-import { DEFAULT_THEMES, THEMES } from "../../theme";
+import type { ThemeColors, Theme, ThemeKind } from "../../theme";
+import { AUTO, readThemePreferences, writeThemePreferences } from "../../lib/preferences";
 import { createSyntaxStyle } from "../../lib/syntax-style";
 
-const CONFIG_DIR = join(homedir(), ".easycode");
-const THEME_PREFERENCES_PATH = join(CONFIG_DIR, "preferences.json");
-
-type ThemePreferences = {
-  themeName: string;
-};
-
-function getInitialTheme(): Theme {
-  try {
-    const preferences = JSON.parse(
-      readFileSync(THEME_PREFERENCES_PATH, "utf8"),
-    ) as Partial<ThemePreferences>;
-    const savedTheme = THEMES.find((theme) => theme.name === preferences.themeName);
-    return savedTheme ?? DEFAULT_THEMES.dark;
-  } catch {
-    return DEFAULT_THEMES.dark;
-  }
-};
-
-function persistTheme(theme: Theme) {
-  try {
-    mkdirSync(CONFIG_DIR, { recursive: true });
-    writeFileSync(
-      THEME_PREFERENCES_PATH,
-      JSON.stringify({ themeName: theme.name } satisfies ThemePreferences, null, 2),
-      "utf8",
-    );
-  } catch {
-    // Ignore preference write failures so theme switching still works for this session.
-  }
-};
+type ThemeChoice = Theme | typeof AUTO;
 
 type ThemeContextValue = {
   colors: ThemeColors;
   syntaxStyle: SyntaxStyle;
-  currentTheme: Theme;
-  setTheme: (theme: Theme) => void;
+  // What the user picked, which AUTO turns into one of `autoThemes`
+  choice: ThemeChoice;
+  autoThemes: Record<ThemeKind, Theme>;
+  setChoice: (choice: ThemeChoice) => void;
+  // Shows a theme without picking it, until called with null
+  preview: (choice: ThemeChoice | null) => void;
 };
 
 const ThemeContext = createContext<ThemeContextValue | null>(null);
@@ -58,30 +29,66 @@ export function useTheme(): ThemeContextValue {
   return value;
 }
 
+// Dark until the terminal says otherwise, since not all of them answer
+function useTerminalMode(): ThemeMode {
+  const renderer = useRenderer();
+  const [mode, setMode] = useState<ThemeMode>(renderer.themeMode ?? "dark");
+
+  useEffect(() => {
+    // It may have answered between the first render and now
+    if (renderer.themeMode) setMode(renderer.themeMode);
+    renderer.on("theme_mode", setMode);
+    return () => {
+      renderer.off("theme_mode", setMode);
+    };
+  }, [renderer]);
+
+  return mode;
+};
+
 type ThemeProviderProps = {
   children: ReactNode;
 };
 
 export function ThemeProvider({ children }: ThemeProviderProps) {
-  const [currentTheme, setCurrentTheme] = useState<Theme>(getInitialTheme);
+  const renderer = useRenderer();
+  const terminalMode = useTerminalMode();
+  const [preferences, setPreferences] = useState(readThemePreferences);
+  const [previewed, preview] = useState<ThemeChoice | null>(null);
 
-  const setTheme = useCallback((theme: Theme) => {
-    setCurrentTheme(theme);
-    persistTheme(theme);
+  const setChoice = useCallback((choice: ThemeChoice) => {
+    preview(null);
+    setPreferences((current) => {
+      const themes = choice === AUTO ? current.themes : { ...current.themes, [choice.kind]: choice };
+      const next = { choice, themes };
+      writeThemePreferences(next);
+      return next;
+    });
   }, []);
+
+  const shown = previewed ?? preferences.choice;
+  const { colors } = shown === AUTO ? preferences.themes[terminalMode] : shown;
 
   // One style per theme, shared by every markdown block. It wraps a native
   // handle, so the previous one is freed once the new theme has rendered.
-  const renderer = useRenderer();
-  const syntaxStyle = useMemo(
-    () => createSyntaxStyle(currentTheme.colors, renderer),
-    [currentTheme, renderer],
-  );
+  const syntaxStyle = useMemo(() => createSyntaxStyle(colors, renderer), [colors, renderer]);
   useEffect(() => () => syntaxStyle.destroy(), [syntaxStyle]);
 
+  useEffect(() => {
+    renderer.setSelectionColors(colors.selection, colors.onSelection);
+  }, [renderer, colors]);
+
   return (
-    <ThemeContext.Provider 
-      value={{ colors: currentTheme.colors, syntaxStyle, currentTheme, setTheme }}>
+    <ThemeContext.Provider
+      value={{
+        colors,
+        syntaxStyle,
+        choice: preferences.choice,
+        autoThemes: preferences.themes,
+        setChoice,
+        preview,
+      }}
+    >
       {children}
     </ThemeContext.Provider>
   );

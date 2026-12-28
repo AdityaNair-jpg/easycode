@@ -1,58 +1,61 @@
-import { useCallback, useEffect, useRef } from "react";
+import { useCallback, useEffect } from "react";
 import { useDialog } from "../../providers/dialog";
 import { useTheme } from "../../providers/theme";
 import { DialogSearchList } from "../dialog-search-list";
+import { AUTO } from "../../lib/preferences";
 import { THEMES } from "../../theme";
 import type { Theme } from "../../theme";
 import { Text } from "../text";
 
+type Item = Theme | typeof AUTO;
+
+const ITEMS: Item[] = [AUTO, ...THEMES];
+
+function getLabel(item: Item): string {
+  return item === AUTO ? "Auto" : item.name;
+};
+
+function getHint(item: Item): string {
+  return item === AUTO ? "follows your terminal" : item.kind;
+};
+
 export const ThemeDialogContent = () => {
   const dialog = useDialog();
-  const { setTheme, currentTheme } = useTheme();
-  const originalThemeRef = useRef(currentTheme);
-  const confirmedRef = useRef(false);
+  const { choice, setChoice, preview } = useTheme();
 
-  // Revert to original theme if the user dismisses without confirming
-  useEffect(() => {
-    return () => {
-      if (!confirmedRef.current) {
-        setTheme(originalThemeRef.current);
-      }
-    };
-  }, [setTheme]);
+  // Back to the picked theme when the user leaves without choosing
+  useEffect(() => () => preview(null), [preview]);
 
   const handleSelect = useCallback(
-    (theme: Theme) => {
-      confirmedRef.current = true;
-      setTheme(theme);
+    (item: Item) => {
+      setChoice(item);
       dialog.close();
     },
-    [setTheme, dialog],
-  );
-
-  const handleHighlight = useCallback(
-    (theme: Theme) => {
-      setTheme(theme);
-    },
-    [setTheme],
+    [setChoice, dialog],
   );
 
   return (
     <DialogSearchList
-      items={THEMES}
+      items={ITEMS}
       onSelect={handleSelect}
-      onHighlight={handleHighlight}
-      filterFn={(t, query) => t.name.toLowerCase().includes(query.toLowerCase())}
-      renderItem={(theme, isSelected) => (
-        <Text selectable={false} selected={isSelected}>
-          {theme.name === originalThemeRef.current.name
-            ? "\u0020\u2022\u0020"
-            : "\u0020\u0020\u0020"}
-          {theme.name}
-        </Text>
+      onHighlight={preview}
+      filterFn={(item, query) =>
+        `${getLabel(item)} ${getHint(item)}`.toLowerCase().includes(query.toLowerCase())
+      }
+      renderItem={(item, isSelected) => (
+        <>
+          <Text selectable={false} selected={isSelected}>
+            {item === choice ? " • " : "   "}
+            {getLabel(item)}
+          </Text>
+          <box flexGrow={1} />
+          <Text selectable={false} selected={isSelected} quiet>
+            {`${getHint(item)} `}
+          </Text>
+        </>
       )}
-      getKey={(t) => t.name}
-      placeholder="Search themes"
+      getKey={getLabel}
+      placeholder="Search themes, or type light or dark"
       emptyText="No matching themes"
     />
   );

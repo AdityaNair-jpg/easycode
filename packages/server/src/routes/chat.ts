@@ -7,8 +7,10 @@ import { db } from "@easycode/database/client";
 import { Mode, MessageStatus } from "@easycode/database/enums";
 import type { Prisma } from "@easycode/database";
 import { 
+  type AgentRun,
   type ApprovalRequest,
   type ChatStreamEvent,
+  type FileChange,
   type MessagePart,
   toolCallArgsSchema,
   messagePartsSchema,
@@ -155,9 +157,27 @@ async function streamAIResponse(
     await stream.writeSSE({ event: "approval-request", data: JSON.stringify(event) });
     return answer;
   };
-  const tools = cwd ? createTools(cwd, mode, { sessionId, requestApproval }) : undefined;
-  const parts: MessagePart[] = [];
   const resolvedModel = resolveChatModel(model);
+  // The agents each runAgents call has started, for showing and storing them
+  // before the call has a result
+  const teams = new Map<string, Map<string, AgentRun>>();
+  const sendAgentUpdate = async (toolCallId: string, agent: AgentRun, change?: FileChange) => {
+    const team = teams.get(toolCallId) ?? new Map<string, AgentRun>();
+    teams.set(toolCallId, team.set(agent.id, agent));
+
+    const { changes: _, ...current } = agent;
+    const event: ChatStreamEvent = { type: "agent-update", toolCallId, agent: current, change };
+    await stream.writeSSE({ event: "agent-update", data: JSON.stringify(event) });
+  };
+  const tools = cwd
+    ? createTools(
+        cwd,
+        mode,
+        { sessionId, requestApproval },
+        { sessionId, model: resolvedModel, onUpdate: sendAgentUpdate },
+      )
+    : undefined;
+  const parts: MessagePart[] = [];
 
   const persistInterruptedMessage = async () => {
     const fullText = parts

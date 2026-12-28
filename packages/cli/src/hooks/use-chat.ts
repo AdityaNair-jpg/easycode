@@ -7,6 +7,7 @@ import { getErrorMessage } from "../lib/http-errors";
 import type { Mode } from "@easycode/database/enums";
 import { 
   chatStreamEventSchema, 
+  type AgentRun,
   type ApprovalRequest,
   type SupportedChatModelId
 } from "@easycode/shared";
@@ -18,6 +19,8 @@ export type ClientToolCallPart = {
   args: Record<string, unknown>;
   result?: string;
   status: "calling" | "done";
+  // Live state of the agents a runAgents call started, until it has a result
+  agents?: AgentRun[];
 };
 
 export type ClientMessagePart =
@@ -219,8 +222,12 @@ export function useChat(
           emitParts(activeStream.requestId, parts);
           break;
         }
-        case "tool-call":
-          parts.push({
+        case "tool-call": {
+          const early = parts.find(
+            (p): p is ClientToolCallPart => p.type === "tool-call" && p.id === event.toolCallId,
+          );
+          if (early) early.args = event.args;
+          else parts.push({
             type: "tool-call",
             id: event.toolCallId,
             name: event.toolName,
@@ -229,6 +236,7 @@ export function useChat(
           });
           emitParts(activeStream.requestId, parts);
           break;
+        }
         case "tool-result": {
           const tc = parts.find(
             (p): p is ClientToolCallPart => p.type === "tool-call" && p.id === event.toolCallId,
@@ -237,6 +245,28 @@ export function useChat(
             tc.result = event.result;
             tc.status = "done";
           }
+          emitParts(activeStream.requestId, parts);
+          break;
+        }
+        case "agent-update": {
+          // The first update can overtake the call it belongs to
+          let call = parts.find(
+            (p): p is ClientToolCallPart => p.type === "tool-call" && p.id === event.toolCallId,
+          );
+          if (!call) {
+            call = { type: "tool-call", id: event.toolCallId, name: "runAgents", args: {}, status: "calling" };
+            parts.push(call);
+          }
+
+          const agents = call.agents ?? [];
+          const known = agents.find(({ id }) => id === event.agent.id);
+          const agent: AgentRun = {
+            ...event.agent,
+            changes: [...(known?.changes ?? []), ...(event.change ? [event.change] : [])],
+          };
+          call.agents = known
+            ? agents.map((other) => (other.id === agent.id ? agent : other))
+            : [...agents, agent];
           emitParts(activeStream.requestId, parts);
           break;
         }

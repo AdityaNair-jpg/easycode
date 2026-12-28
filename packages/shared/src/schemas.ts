@@ -68,6 +68,11 @@ export const chatStreamEventSchema = z.discriminatedUnion("type", [
     agent: agentSchema,
     change: fileChangeSchema.optional(),
   }),
+  // How much of the model's memory the latest step took up
+  z.object({
+    type: z.literal("usage"),
+    contextTokens: z.number(),
+  }),
   z.object({
     type: z.literal("done"),
     messageId: z.string(),

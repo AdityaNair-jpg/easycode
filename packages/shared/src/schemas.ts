@@ -1,4 +1,6 @@
 import { z } from "zod";
+import { agentSchema } from "./agents";
+import { fileChangeSchema } from "./file-changes";
 
 export const toolCallArgsSchema = z.record(z.string(), z.json());
 
@@ -57,6 +59,14 @@ export const chatStreamEventSchema = z.discriminatedUnion("type", [
     command: z.string(),
     reason: z.string(),
     risk: approvalRiskSchema,
+  }),
+  // Sent whenever a helper agent starts, takes a step or ends. A finished
+  // edit travels with it once, instead of every diff every time.
+  z.object({
+    type: z.literal("agent-update"),
+    toolCallId: z.string(),
+    agent: agentSchema,
+    change: fileChangeSchema.optional(),
   }),
   z.object({
     type: z.literal("done"),

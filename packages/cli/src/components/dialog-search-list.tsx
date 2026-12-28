@@ -1,8 +1,9 @@
 import { useCallback, useRef, useState, type ReactNode } from "react";
-import { TextAttributes, type InputRenderable, type ScrollBoxRenderable } from "@opentui/core";
+import { type InputRenderable, type ScrollBoxRenderable } from "@opentui/core";
 import { useKeyboard } from "@opentui/react";
 import { useKeyboardLayer } from "../providers/keyboard-layer";
 import { useTheme } from "../providers/theme";
+import { Text } from "./text";
 
 const MAX_VISIBLE_ITEMS = 6;
 
@@ -99,9 +100,9 @@ export function DialogSearchList<T>({
         onContentChange={handleContentChange}
       />
       {filtered.length === 0 ? (
-        <text attributes={TextAttributes.DIM}>
+        <Text quiet>
           {emptyText}
-        </text>
+        </Text>
       ) : (
         <scrollbox ref={scrollRef} height={visibleHeight}>
           {filtered.map((item, i) => {

@@ -1,8 +1,9 @@
 import type { RefObject } from "react";
-import { TextAttributes, type ScrollBoxRenderable } from "@opentui/core";
+import { type ScrollBoxRenderable } from "@opentui/core";
 import { getFilteredCommands } from "./filter-commands";
 import { COMMANDS } from "./commands";
 import { useTheme } from "../../providers/theme";
+import { Text } from "../text";
 
 const MAX_VISIBLE_ITEMS = 8;
 
@@ -33,9 +34,9 @@ export function CommandMenu({
   if (filtered.length === 0) {
     return (
       <box paddingX={1}>
-        <text attributes={TextAttributes.DIM}>
+        <Text quiet>
           No matching commands
-        </text>
+        </Text>
       </box>
     );
   }
@@ -57,14 +58,14 @@ export function CommandMenu({
             onMouseDown={() => onExecute(i)}
           >
             <box width={COMMAND_COL_WIDTH} flexShrink={0}>
-              <text selectable={false} fg={isSelected ? "black" : "white"}>
+              <Text selectable={false} selected={isSelected}>
                 /{cmd.name}
-              </text>
+              </Text>
             </box>
             <box flexGrow={1} flexShrink={1} overflow="hidden">
-              <text selectable={false} fg={isSelected ? "black" : "gray"}>
+              <Text selectable={false} selected={isSelected} quiet>
                 {cmd.description}
-              </text>
+              </Text>
             </box>
           </box>
         );

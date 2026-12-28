@@ -3,7 +3,6 @@ import { isAbsolute, relative, resolve } from "node:path";
 
 import { useRef, useState, useCallback, useEffect, type RefObject } from "react";
 
-import { TextAttributes } from "@opentui/core";
 
 import type { TextareaRenderable, ScrollBoxRenderable } from "@opentui/core";
 import { useKeyboard, useRenderer } from "@opentui/react";
@@ -22,6 +21,7 @@ import { useTheme } from "../providers/theme";
 import { usePromptConfig } from "../providers/prompt-config";
 import type { Mode } from "@easycode/database/enums";
 import { getModeColor } from "../lib/mode";
+import { Text } from "./text";
 
 const MAX_VISIBLE_MENTIONS = 8;
 const MAX_FALLBACK_MENTION_CANDIDATES = 32;
@@ -219,7 +219,7 @@ function FileMentionMenu({
   if (candidates.length === 0) {
     return (
       <box paddingX={1}>
-        <text attributes={TextAttributes.DIM}>No matching files or folders</text>
+        <Text quiet>No matching files or folders</Text>
       </box>
     );
   }
@@ -241,15 +241,15 @@ function FileMentionMenu({
             onMouseDown={() => onExecute(index)}
           >
             <box flexGrow={1} flexShrink={1} overflow="hidden">
-              <text selectable={false} fg={isSelected ? "black" : "white"}>
+              <Text selectable={false} selected={isSelected}>
                 {candidate.path}
-              </text>
+              </Text>
             </box>
 
             <box width={8} alignItems="flex-end" flexShrink={0}>
-              <text selectable={false} fg={isSelected ? "black" : "gray"}>
+              <Text selectable={false} selected={isSelected} quiet>
                 {candidate.kind === "directory" ? "Folder" : "File"}
-              </text>
+              </Text>
             </box>
           </box>
         );

@@ -2,7 +2,6 @@ import { memo, useState, useEffect, useMemo } from "react";
 import { useParams, useLocation, useNavigate } from "react-router";
 import { z } from "zod";
 import { useKeyboard, useTerminalDimensions } from "@opentui/react";
-import prettyMs from "pretty-ms";
 import { messagePartsSchema, type SupportedChatModelId } from "@easycode/shared";
 import type { InferResponseType } from "hono/client";
 import { ActivityStrip } from "../components/activity-strip";
@@ -20,6 +19,7 @@ import { useChat } from "../hooks/use-chat";
 import { usePromptConfig } from "../providers/prompt-config";
 import type { Message, ClientMessagePart } from "../hooks/use-chat";
 import { apiClient } from "../lib/api-client";
+import { formatDuration } from "../lib/format";
 import { getErrorMessage } from "../lib/http-errors";
 import { MessageStatus } from "@easycode/database/enums";
 import { useKeyboardLayer } from "../providers/keyboard-layer";
@@ -65,7 +65,7 @@ function mapDbMessages(dbMessages: SessionData["messages"]): Message[] {
       model: m.model as SupportedChatModelId,
       mode: m.mode,
       parts,
-      ...(m.duration != null ? { duration: prettyMs(m.duration * 1000) } : {}),
+      ...(m.duration != null ? { duration: formatDuration(m.duration * 1000) } : {}),
       interrupted: m.status === MessageStatus.INTERRUPTED,
     };
   });

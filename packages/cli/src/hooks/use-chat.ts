@@ -1,8 +1,8 @@
 import { useState, useRef, useCallback, useEffect } from "react";
 import { EventSourceParserStream } from "eventsource-parser/stream";
-import prettyMs from "pretty-ms";
 import type { ClientResponse } from "hono/client";
 import { apiClient } from "../lib/api-client";
+import { formatDuration } from "../lib/format";
 import { getErrorMessage } from "../lib/http-errors";
 import type { Mode } from "@easycode/database/enums";
 import { 
@@ -330,7 +330,7 @@ export function useChat(
                 content: fullText,
                 mode: activeStream.mode,
                 model: activeStream.model,
-                duration: prettyMs(event.durationMs),
+                duration: formatDuration(event.durationMs),
                 parts: [...parts],
               },
             ]);

@@ -11,6 +11,8 @@ import type { Command } from "./types";
 import { performLogin } from "../../lib/oauth";
 import { clearAuth } from "../../lib/auth";
 
+export const DEPLOY_MESSAGE = "Analyze this project and suggest the best ways to deploy it.";
+
 export const COMMANDS: Command[] = [
   {
     name: "new",
@@ -45,7 +47,7 @@ export const COMMANDS: Command[] = [
     value: "/deploy",
     action: (ctx) => {
       ctx.setMode(Mode.DEPLOY);
-      ctx.submit("Analyze this project and suggest the best ways to deploy it.", Mode.DEPLOY);
+      ctx.submit(DEPLOY_MESSAGE, Mode.DEPLOY);
     },
   },
   {

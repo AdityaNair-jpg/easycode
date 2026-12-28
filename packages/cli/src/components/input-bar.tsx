@@ -8,7 +8,7 @@ import { TextAttributes } from "@opentui/core";
 import type { TextareaRenderable, ScrollBoxRenderable } from "@opentui/core";
 import { useKeyboard, useRenderer } from "@opentui/react";
 import type { KeyBinding } from "@opentui/core";
-import { useNavigate } from "react-router";
+import { useLocation, useNavigate } from "react-router";
 import { EmptyBorder } from "./border";
 import { StatusBar } from "./status-bar";
 import { CommandMenu } from "./command-menu";
@@ -17,6 +17,7 @@ import { useCommandMenu } from "./command-menu/use-command-menu";
 import { useToast } from "../providers/toast";
 import { useKeyboardLayer } from "../providers/keyboard-layer";
 import { useDialog } from "../providers/dialog";
+import { usePanel } from "../providers/panel";
 import { useTheme } from "../providers/theme";
 import { usePromptConfig } from "../providers/prompt-config";
 import type { Mode } from "@easycode/database/enums";
@@ -279,6 +280,8 @@ export function InputBar({ onSubmit, disabled = false }: Props) {
 
   const renderer = useRenderer();
   const navigate = useNavigate();
+  const { pathname } = useLocation();
+  const panel = usePanel();
   const toast = useToast();
   const dialog = useDialog();
   const { colors } = useTheme();
@@ -403,11 +406,15 @@ export function InputBar({ onSubmit, disabled = false }: Props) {
         setMode,
         setModel,
         submit: onSubmit,
+        showPanel: (tab) => {
+          if (pathname.startsWith("/sessions/")) panel.show(tab ?? panel.tab);
+          else toast.show({ message: "Start a conversation first. The panel shows what happens in it." });
+        },
       });
     } else {
       textarea.insertText(command.value + " ");
     }
-  }, [renderer, toast, dialog, navigate, mode, setMode, setModel, onSubmit]);
+  }, [renderer, toast, dialog, navigate, mode, setMode, setModel, onSubmit, panel, pathname]);
 
   const handleCommandExecute = useCallback(
     (index: number) => {

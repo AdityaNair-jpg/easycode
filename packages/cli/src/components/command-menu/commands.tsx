@@ -51,6 +51,18 @@ export const COMMANDS: Command[] = [
     },
   },
   {
+    name: "changes",
+    description: "See the files and lines changed so far",
+    value: "/changes",
+    action: (ctx) => ctx.showPanel("changes"),
+  },
+  {
+    name: "panel",
+    description: "Show tasks, changes and agents (ctrl+p)",
+    value: "/panel",
+    action: (ctx) => ctx.showPanel(),
+  },
+  {
     name: "team",
     description: "Split a job between agents that work side by side",
     // No action: it stays in the text box for the user to finish

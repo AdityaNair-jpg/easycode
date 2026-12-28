@@ -34,6 +34,7 @@ export function TeamCard({ agents }: Props) {
       borderColor={colors.info}
       customBorderChars={{ ...EmptyBorder, vertical: "┃" }}
       width="100%"
+      marginY={1}
     >
       <box width="100%" paddingX={2} paddingY={1} backgroundColor={colors.surface}>
         <box flexDirection="row" gap={2} paddingBottom={1}>

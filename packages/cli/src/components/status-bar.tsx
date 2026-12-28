@@ -3,8 +3,8 @@ import { TextAttributes } from "@opentui/core";
 import { useTheme } from "../providers/theme";
 import { usePromptConfig } from "../providers/prompt-config";
 import { useDialog } from "../providers/dialog";
-import { getModeColor, getModeLabel } from "../lib/mode";
 import { Clickable } from "./clickable";
+import { ModeTabs } from "./mode-tabs";
 import { openCwdDialog, openModelsDialog } from "./dialogs";
 
 type Props = {
@@ -17,24 +17,14 @@ function hoverAttributes(hovered: boolean) {
 }
 
 export function StatusBar({ disabled = false }: Props) {
-  const { mode, model, toggleMode, setModel } = usePromptConfig();
+  const { model, setModel } = usePromptConfig();
   const { colors } = useTheme();
   const dialog = useDialog();
 
   return (
     <box flexDirection="row" gap={1}>
 
-      <Clickable onClick={toggleMode} disabled={disabled}>
-        {(hovered) => (
-          <text
-            selectable={false}
-            attributes={hoverAttributes(hovered)}
-            fg={getModeColor(mode, colors)}
-          >
-            {getModeLabel(mode)}
-          </text>
-        )}
-      </Clickable>
+      <ModeTabs disabled={disabled} />
 
       <text attributes={TextAttributes.DIM} fg={colors.dimSeparator}>
         ›

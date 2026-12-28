@@ -1,8 +1,9 @@
-import { TextAttributes } from "@opentui/core";
 import { usePromptConfig } from "../providers/prompt-config";
 import { useTheme } from "../providers/theme";
+import { readableOn } from "../lib/contrast";
 import { MODES, getModeColor, getModeLabel } from "../lib/mode";
 import { Clickable } from "./clickable";
+import { Text } from "./text";
 
 type Props = {
   disabled?: boolean;
@@ -20,15 +21,15 @@ export function ModeTabs({ disabled = false }: Props) {
           {(hovered) => {
             const isSelected = mode === selected;
             return (
-              <text
+              <Text
                 selectable={false}
                 wrapMode="none"
-                fg={isSelected ? "black" : hovered ? getModeColor(mode, colors) : undefined}
+                quiet={!isSelected && !hovered}
+                fg={isSelected ? readableOn(getModeColor(mode, colors)) : hovered ? getModeColor(mode, colors) : undefined}
                 bg={isSelected ? getModeColor(mode, colors) : undefined}
-                attributes={isSelected || hovered ? 0 : TextAttributes.DIM}
               >
                 {` ${getModeLabel(mode)} `}
-              </text>
+              </Text>
             );
           }}
         </Clickable>

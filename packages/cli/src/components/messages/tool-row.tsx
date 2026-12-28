@@ -11,6 +11,7 @@ import { Clickable } from "../clickable";
 import { FileDiff } from "../file-diff";
 import { LineCounter } from "../line-counter";
 import { StatusIcon } from "../status-icon";
+import { Text } from "../text";
 
 type Props = {
   part: ClientToolCallPart;
@@ -36,23 +37,23 @@ export function ToolRow({ part, live }: Props) {
         {(hovered) => (
           <>
             <StatusIcon status={getToolStatus(part, live)} />
-            <text selectable={false} wrapMode="none" flexShrink={0} fg={colors.info}>
+            <Text selectable={false} wrapMode="none" flexShrink={0} fg={colors.info}>
               {formatToolName(part.name)}
-            </text>
+            </Text>
             <box flexGrow={1} flexShrink={1} height={1} overflow="hidden">
-              <text
+              <Text
                 selectable={false}
                 wrapMode="none"
                 truncate
-                attributes={hovered ? TextAttributes.UNDERLINE : TextAttributes.DIM}
+                quiet={!hovered} attributes={hovered ? TextAttributes.UNDERLINE : 0}
               >
                 {cleanOutput(describeToolCall(part.name, part.args))}
-              </text>
+              </Text>
             </box>
             {change ? <LineCounter added={change.added} removed={change.removed} /> : null}
-            <text selectable={false} flexShrink={0} fg={hovered ? colors.selection : colors.dimSeparator}>
+            <Text selectable={false} flexShrink={0} fg={hovered ? colors.selection : colors.dimSeparator}>
               {expanded ? "▾" : "▸"}
-            </text>
+            </Text>
           </>
         )}
       </Clickable>
@@ -62,10 +63,10 @@ export function ToolRow({ part, live }: Props) {
             <FileDiff change={change} />
           ) : (
             <>
-              {command ? <text wrapMode="char">{command}</text> : null}
-              <text attributes={TextAttributes.DIM} wrapMode="char">
+              {command ? <Text wrapMode="char">{command}</Text> : null}
+              <Text quiet wrapMode="char">
                 {getToolOutput(part) || "Still running."}
-              </text>
+              </Text>
             </>
           )}
         </box>

@@ -4,6 +4,7 @@ import { usePanel } from "../../providers/panel";
 import { useTheme } from "../../providers/theme";
 import { Clickable } from "../clickable";
 import { ProgressBar } from "../progress-bar";
+import { Text } from "../text";
 
 type Props = {
   tasks: Task[];
@@ -21,11 +22,11 @@ export function TaskLine({ tasks, color }: Props) {
       <Clickable onClick={() => show("tasks")}>
         {(hovered) => (
           <>
-            <text selectable={false} fg={colors.info}>Tasks</text>
+            <Text selectable={false} fg={colors.info}>Tasks</Text>
             <ProgressBar value={done} total={tasks.length} color={color} />
-            <text selectable={false} attributes={hovered ? TextAttributes.UNDERLINE : TextAttributes.DIM}>
+            <Text selectable={false} quiet={!hovered} attributes={hovered ? TextAttributes.UNDERLINE : 0}>
               {done} of {tasks.length} done
-            </text>
+            </Text>
           </>
         )}
       </Clickable>

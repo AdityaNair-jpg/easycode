@@ -11,6 +11,7 @@ import { ProgressBar } from "../progress-bar";
 import { StatusIcon } from "../status-icon";
 import { AgentActivity } from "../team/agent-activity";
 import { AgentTime } from "../team/agent-time";
+import { Text } from "../text";
 
 const MAX_NAME_WIDTH = 18;
 
@@ -38,11 +39,11 @@ export function TeamCard({ agents }: Props) {
     >
       <box width="100%" paddingX={2} paddingY={1} backgroundColor={colors.surface}>
         <box flexDirection="row" gap={2} paddingBottom={1}>
-          <text selectable={false} flexShrink={0} attributes={TextAttributes.BOLD}>Team</text>
+          <Text selectable={false} flexShrink={0} attributes={TextAttributes.BOLD}>Team</Text>
           <ProgressBar value={countEnded(agents)} total={agents.length} color={colors.info} />
-          <text selectable={false} attributes={TextAttributes.DIM}>
+          <Text selectable={false} quiet>
             {countEnded(agents)} of {agents.length} finished
-          </text>
+          </Text>
         </box>
         {agents.map((agent) => {
           const lines = countLines(agent.changes);
@@ -52,14 +53,14 @@ export function TeamCard({ agents }: Props) {
                 <>
                   <StatusIcon status={agent.status} color={colors.info} />
                   <box width={nameWidth} height={1} flexShrink={0} overflow="hidden">
-                    <text
+                    <Text
                       selectable={false}
                       wrapMode="none"
                       truncate
                       attributes={hovered ? TextAttributes.UNDERLINE : 0}
                     >
                       {cleanOutput(agent.name)}
-                    </text>
+                    </Text>
                   </box>
                   <AgentActivity agent={agent} />
                   {agent.changes.length > 0 ? <LineCounter {...lines} /> : null}

@@ -4,6 +4,7 @@ import { useTheme } from "../../providers/theme";
 import { plural } from "../../lib/format";
 import { EmptyBorder } from "../border";
 import { Clickable } from "../clickable";
+import { Text } from "../text";
 
 type Props = {
   text: string;
@@ -28,13 +29,13 @@ export function ThinkingBlock({ text, live }: Props) {
     >
       <Clickable onClick={() => setChoice(!expanded)}>
         {(hovered) => (
-          <text selectable={false} attributes={hovered ? TextAttributes.UNDERLINE : 0}>
+          <Text selectable={false} attributes={hovered ? TextAttributes.UNDERLINE : 0}>
             <em fg={colors.thinking}>{live ? "Thinking" : "Thought"}</em>
             <span fg={colors.dimSeparator}>{expanded ? " ▾" : ` · ${plural(lines, "line")} ▸`}</span>
-          </text>
+          </Text>
         )}
       </Clickable>
-      {expanded ? <text attributes={TextAttributes.DIM}>{text.trim()}</text> : null}
+      {expanded ? <Text quiet>{text.trim()}</Text> : null}
     </box>
   );
 };

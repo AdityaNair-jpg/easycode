@@ -7,7 +7,7 @@ import { TaskLine } from "./task-line";
 import { TeamCard } from "./team-card";
 import { ThinkingBlock } from "./thinking-block";
 import { ToolRow } from "./tool-row";
-import { TextAttributes } from "@opentui/core";
+import { Text } from "../text";
 
 type Props = {
   parts: ClientMessagePart[];
@@ -103,31 +103,31 @@ export function BotMessage({
       <box paddingX={3} paddingBottom={1} gap={1} width="100%">
         <box flexDirection="row" gap={2}>
           
-          <text
-            attributes={interrupted ? TextAttributes.DIM : 0}
+          <Text
+            quiet={interrupted}
             fg={interrupted ? undefined : getModeColor(mode, colors)}
           >
             ◉
-          </text>
+          </Text>
           
           <box flexDirection="row" gap={1}>
             
-            <text attributes={interrupted ? TextAttributes.DIM : 0}>
+            <Text quiet={interrupted}>
               {getModeLabel(mode)}
-            </text>
+            </Text>
 
-            <text attributes={TextAttributes.DIM} fg={colors.dimSeparator}>
+            <Text fg={colors.dimSeparator}>
               ›
-            </text>
-            <text attributes={TextAttributes.DIM}>{model}</text>
+            </Text>
+            <Text quiet>{model}</Text>
             {(duration || interrupted) && (
               <>
-                <text attributes={TextAttributes.DIM} fg={colors.dimSeparator}>
+                <Text fg={colors.dimSeparator}>
                   ›
-                </text>
-                <text attributes={TextAttributes.DIM}>
+                </Text>
+                <Text quiet>
                   {interrupted ? "interrupted" : duration}
-                </text>
+                </Text>
               </>
             )}
           </box>

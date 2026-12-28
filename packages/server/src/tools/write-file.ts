@@ -4,7 +4,7 @@ import { readFile, writeFile, mkdir } from "fs/promises";
 import { tool } from "ai";
 import { z } from "zod";
 import { describeChange } from "../lib/line-changes";
-import { fileResultForModel } from "./file-result";
+import { fileResultForModel, type FileToolOutput } from "./file-result";
 
 export function createWriteFileTool(cwd: string) {
   return tool({
@@ -14,7 +14,7 @@ export function createWriteFileTool(cwd: string) {
       path: z.string().describe("Relative path to the file to write"),
       content: z.string().describe("The full content to write to the file"),
     }),
-    execute: async ({ path, content }) => {
+    execute: async ({ path, content }): Promise<FileToolOutput> => {
       const resolved = resolveProjectPath(cwd, path);
       if (!resolved) {
         return { error: "Path is outside the project directory" };

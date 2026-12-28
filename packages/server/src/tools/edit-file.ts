@@ -4,7 +4,7 @@ import { readFile, writeFile } from "fs/promises";
 import { tool } from "ai";
 import { z } from "zod";
 import { describeChange } from "../lib/line-changes";
-import { fileResultForModel } from "./file-result";
+import { fileResultForModel, type FileToolOutput } from "./file-result";
 
 export function createEditFileTool(cwd: string) {
   return tool({
@@ -17,7 +17,7 @@ export function createEditFileTool(cwd: string) {
         .describe("The exact text to find and replace (must be unique in the file)"),
       newString: z.string().describe("The text to replace it with"),
     }),
-    execute: async ({ path, oldString, newString }) => {
+    execute: async ({ path, oldString, newString }): Promise<FileToolOutput> => {
       const resolved = resolveProjectPath(cwd, path);
       if (!resolved) {
         return { error: "Path is outside the project directory" };

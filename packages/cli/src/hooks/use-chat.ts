@@ -56,7 +56,10 @@ type StreamingState =
       // Commands waiting for the user's yes or no, oldest first
       approvals: ApprovalRequest[];
       mode: Mode;
-      model: SupportedChatModelId
+      model: SupportedChatModelId;
+      startedAt: number;
+      // Set while the provider's rate limit holds the reply up
+      pausedUntil: number | null;
     };
 
 type ActiveStream = {
@@ -66,6 +69,8 @@ type ActiveStream = {
   model: SupportedChatModelId;
   parts: ClientMessagePart[];
   approvals: ApprovalRequest[];
+  startedAt: number;
+  pausedUntil: number | null;
   interruptedCaptured: boolean;
 };
 
@@ -101,7 +106,7 @@ export function useChat(
 
   const emitUpdate = useCallback((
     requestId: string,
-    update: Partial<Pick<ActiveStream, "parts" | "approvals">>,
+    update: Partial<Pick<ActiveStream, "parts" | "approvals" | "pausedUntil">>,
   ) => {
     if (!isActiveRequest(requestId)) return;
 
@@ -115,6 +120,8 @@ export function useChat(
       approvals: activeStream.approvals,
       mode: activeStream.mode,
       model: activeStream.model,
+      startedAt: activeStream.startedAt,
+      pausedUntil: activeStream.pausedUntil,
     });
   }, [isActiveRequest]);
 
@@ -282,6 +289,9 @@ export function useChat(
           emitParts(activeStream.requestId, parts);
           break;
         }
+        case "paused":
+          emitUpdate(activeStream.requestId, { pausedUntil: event.until });
+          break;
         case "approval-request": {
           const { type: _, ...approval } = event;
           emitUpdate(activeStream.requestId, {
@@ -348,11 +358,13 @@ export function useChat(
       model,
       parts: [],
       approvals: [],
+      startedAt: Date.now(),
+      pausedUntil: null,
       interruptedCaptured: false,
     };
 
     activeStreamRef.current = activeStream;
-    setStreaming({ status: "streaming", parts: [], approvals: [], mode, model });
+    emitUpdate(activeStream.requestId, {});
 
     try {
       const response = await request(controller);
@@ -376,7 +388,7 @@ export function useChat(
     } finally {
       clearStream(activeStream.requestId);
     }
-  }, [clearStream, handleStream, isActiveRequest, updateMessages]);
+  }, [clearStream, emitUpdate, handleStream, isActiveRequest, updateMessages]);
 
   const stopActiveStream = useCallback((
     capturePartial: boolean

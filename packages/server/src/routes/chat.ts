@@ -22,6 +22,7 @@ import { analyzeProject, formatAnalysis } from "../deploy/analyze-project";
 import { stopAgent } from "../agents/running-agents";
 import { answerApproval, openApproval } from "../deploy/approvals";
 import { getRunningCommands, getUnreportedCommands, markReported, type CommandReport } from "../deploy/commands";
+import { waitOutRateLimits } from "../lib/rate-limit";
 import { isSupportedChatModel, resolveChatModel } from "../lib/models";
 import type { AuthenticatedEnv } from "../middleware/require-auth";
 
@@ -261,7 +262,10 @@ async function streamAIResponse(
 
   try {
     const result = aiStreamText({
-      model: resolvedModel.model,
+      model: waitOutRateLimits(resolvedModel.model, async (until) => {
+        const event: ChatStreamEvent = { type: "paused", until };
+        await stream.writeSSE({ event: "paused", data: JSON.stringify(event) });
+      }),
       system: buildSystemPrompt({ cwd, mode }),
       messages: withNotes(history, await getNotes()),
       tools,

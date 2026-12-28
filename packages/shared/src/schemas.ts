@@ -68,6 +68,11 @@ export const chatStreamEventSchema = z.discriminatedUnion("type", [
     agent: agentSchema,
     change: fileChangeSchema.optional(),
   }),
+  // The provider's rate limit makes the reply wait until then; null once it's over
+  z.object({
+    type: z.literal("paused"),
+    until: z.number().nullable(),
+  }),
   // How much of the model's memory the latest step took up
   z.object({
     type: z.literal("usage"),

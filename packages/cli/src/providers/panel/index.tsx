@@ -30,19 +30,23 @@ export function usePanel(): PanelContextValue {
 };
 
 export function PanelProvider({ children }: { children: ReactNode }) {
-  const [view, setView] = useState({ isOpen: false, tab: "tasks" as PanelTab, agentId: null as string | null });
+  const [view, setView] = useState({ isOpen: false, tab: "tasks" as PanelTab, agentId: null as string | null, isSuggested: false });
   const [width, setWidth] = useState(DEFAULT_WIDTH);
   const closedByUserRef = useRef(false);
 
   const show = useCallback((tab: PanelTab, agentId: string | null = null) => {
     closedByUserRef.current = false;
-    setView({ isOpen: true, tab, agentId });
+    setView({ isOpen: true, tab, agentId, isSuggested: false });
   }, []);
 
   const suggest = useCallback((tab: PanelTab) => {
     if (closedByUserRef.current) return;
     // Never away from what the user is looking at
-    setView((current) => (current.isOpen ? current : { isOpen: true, tab, agentId: null }));
+    setView((current) =>
+      current.isOpen && !current.isSuggested
+        ? current
+        : { isOpen: true, tab, agentId: null, isSuggested: true },
+    );
   }, []);
 
   const close = useCallback(() => {
@@ -58,7 +62,7 @@ export function PanelProvider({ children }: { children: ReactNode }) {
   }, []);
 
   const value = useMemo(
-    () => ({ ...view, width, setWidth, show, suggest, toggle, close }),
+    () => ({ isOpen: view.isOpen, tab: view.tab, agentId: view.agentId, width, setWidth, show, suggest, toggle, close }),
     [view, width, show, suggest, toggle, close],
   );
   return <PanelContext.Provider value={value}>{children}</PanelContext.Provider>;

@@ -8,6 +8,7 @@ import { MIN_HEIGHT_FOR_BAR } from "./session-shell";
 import { useTheme } from "../providers/theme";
 import { useKeyboardLayer } from "../providers/keyboard-layer";
 import { makeVisible } from "../lib/visible-text";
+import { Text } from "./text";
 
 const LAYER = "approval";
 const MAX_COMMAND_ROWS = 10;
@@ -134,16 +135,16 @@ export function ApprovalPrompt({ request, waiting, onAnswer, onCancel }: Props) 
         flexDirection="column"
       >
         <box flexDirection="row" justifyContent="space-between" width="100%">
-          <text fg={accent} attributes={TextAttributes.BOLD}>
+          <Text fg={accent} attributes={TextAttributes.BOLD}>
             {isDestructive ? "Run this? It can delete or replace things" : "Run this command?"}
-          </text>
-          {waiting > 0 ? <text attributes={TextAttributes.DIM}>{waiting} more waiting</text> : null}
+          </Text>
+          {waiting > 0 ? <Text quiet>{waiting} more waiting</Text> : null}
         </box>
         <scrollbox ref={commandRef} height={visibleRows} width="100%">
-          <text width={commandColumns} wrapMode="char">{command}</text>
+          <Text width={commandColumns} wrapMode="char">{command}</Text>
         </scrollbox>
         {request.reason ? (
-          <text attributes={TextAttributes.DIM} wrapMode="word">{makeVisible(request.reason)}</text>
+          <Text quiet wrapMode="word">{makeVisible(request.reason)}</Text>
         ) : null}
         <box flexDirection="row" gap={2}>
           <box flexDirection="row" gap={2} flexShrink={0}>
@@ -152,24 +153,25 @@ export function ApprovalPrompt({ request, waiting, onAnswer, onCancel }: Props) 
               return (
                 <Clickable key={label} disabled={!canAnswer} onClick={() => void answer(approved)}>
                   {(hovered) => (
-                    <text
+                    <Text
                       selectable={false}
-                      fg={isSelected ? "black" : "white"}
+                      selected={isSelected}
                       bg={isSelected ? colors.selection : undefined}
-                      attributes={hovered ? TextAttributes.UNDERLINE : canAnswer ? 0 : TextAttributes.DIM}
+                      quiet={!canAnswer}
+                      attributes={hovered ? TextAttributes.UNDERLINE : 0}
                     >
                       {` ${label} `}
-                    </text>
+                    </Text>
                   )}
                 </Clickable>
               );
             })}
           </box>
-          <text height={1} wrapMode="none" attributes={TextAttributes.DIM}>
+          <Text height={1} wrapMode="none" quiet>
             {choice.sending
               ? "sending your answer · esc stops the reply"
               : `${commandRows > visibleRows ? "↑/↓ read all · " : ""}←/→ choose · enter confirm`}
-          </text>
+          </Text>
         </box>
       </box>
     </box>

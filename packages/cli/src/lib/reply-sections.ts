@@ -12,15 +12,17 @@ export type ReplySection =
   // What it did between two pieces of text
   | { type: "steps"; key: string; steps: StepPart[]; taskList?: ClientToolCallPart };
 
+type StepsSection = Extract<ReplySection, { type: "steps" }>;
+
 export function getReplySections(parts: ClientMessagePart[]): ReplySection[] {
   const sections: ReplySection[] = [];
   // Every list replaces the one before, so only the latest is shown
   const lastTaskList = parts.findLast((part) => part.type === "tool-call" && part.name === "updateTasks");
 
-  const getSteps = (index: number) => {
+  const getSteps = (index: number): StepsSection => {
     const last = sections.at(-1);
     if (last?.type === "steps") return last;
-    const section = { type: "steps" as const, key: `steps-${index}`, steps: [] };
+    const section: StepsSection = { type: "steps", key: `steps-${index}`, steps: [] };
     sections.push(section);
     return section;
   };
@@ -35,8 +37,7 @@ export function getReplySections(parts: ClientMessagePart[]): ReplySection[] {
     } else if (part.name !== "updateTasks") {
       getSteps(index).steps.push(part);
     } else if (part === lastTaskList) {
-      const section: Extract<ReplySection, { type: "steps" }> = getSteps(index);
-      section.taskList = part;
+      getSteps(index).taskList = part;
     }
   });
 

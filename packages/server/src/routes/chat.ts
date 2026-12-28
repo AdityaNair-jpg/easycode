@@ -189,6 +189,16 @@ async function streamAIResponse(
       return;
     }
 
+    // Agents cut off along with the reply still did what they did
+    for (const part of parts) {
+      const team = part.type === "tool-call" && !part.result && teams.get(part.id);
+      if (!team) continue;
+      const agents = [...team.values()].map((agent) =>
+        ["waiting", "running"].includes(agent.status) ? { ...agent, status: "stopped" } : agent,
+      );
+      part.result = JSON.stringify({ agents });
+    }
+
     const elapsedMs = Date.now() - startTime;
     const validatedParts: Prisma.InputJsonValue | undefined =
       parts.length > 0 ? messagePartsSchema.parse(parts) : undefined;

@@ -83,6 +83,16 @@ function AgentDetails({ agent, width, onStop }: { agent: AgentRun; width: number
         </text>
         {isGoing(agent) ? <AgentActivity agent={agent} /> : null}
       </box>
+      {agent.report !== "" ? (
+        <box width="100%">
+          <Heading>{agent.status === "failed" ? "What went wrong" : "Report"}</Heading>
+          {agent.status === "failed" ? (
+            <text fg={colors.error} wrapMode="word">{cleanOutput(agent.report)}</text>
+          ) : (
+            <markdown content={agent.report} syntaxStyle={syntaxStyle} />
+          )}
+        </box>
+      ) : null}
       <box width="100%">
         <Heading>Assignment</Heading>
         <text attributes={TextAttributes.DIM} wrapMode="word">{cleanOutput(agent.assignment)}</text>
@@ -112,16 +122,6 @@ function AgentDetails({ agent, width, onStop }: { agent: AgentRun; width: number
               </box>
             </box>
           ))}
-        </box>
-      ) : null}
-      {agent.report !== "" ? (
-        <box width="100%">
-          <Heading>{agent.status === "failed" ? "What went wrong" : "Report"}</Heading>
-          {agent.status === "failed" ? (
-            <text fg={colors.error} wrapMode="word">{cleanOutput(agent.report)}</text>
-          ) : (
-            <markdown content={agent.report} syntaxStyle={syntaxStyle} />
-          )}
         </box>
       ) : null}
     </box>

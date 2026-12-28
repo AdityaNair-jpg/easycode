@@ -608,6 +608,10 @@ export function InputBar({ onSubmit, disabled = false }: Props) {
           <textarea
             ref={textareaRef}
             focused={canType}
+            textColor={colors.text}
+            focusedTextColor={colors.text}
+            placeholderColor={colors.quiet}
+            cursorColor={colors.text}
             onMouseDown={(event) => {
               // A click would focus it while something else has the keyboard
               if (!canType) event.preventDefault();

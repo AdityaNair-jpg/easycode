@@ -98,6 +98,10 @@ export function DialogSearchList<T>({
         ref={inputRef}
         placeholder={placeholder}
         focused
+        textColor={colors.text}
+        focusedTextColor={colors.text}
+        placeholderColor={colors.quiet}
+        cursorColor={colors.text}
         onContentChange={handleContentChange}
       />
       {filtered.length === 0 ? (

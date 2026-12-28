@@ -406,6 +406,8 @@ async function streamAIResponse(
 
     const message = err instanceof Error ? err.message : String(err);
 
+    // Files may have changed before it failed, so what it did stays visible
+    await persistInterruptedMessage();
     await db.message.create({
       data: {
         sessionId,

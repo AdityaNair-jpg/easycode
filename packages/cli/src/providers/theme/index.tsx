@@ -6,7 +6,7 @@ import type { ReactNode } from "react";
 import type { SyntaxStyle } from "@opentui/core";
 import { useRenderer } from "@opentui/react";
 import type { ThemeColors, Theme } from "../../theme";
-import { DEFAULT_THEME, THEMES } from "../../theme";
+import { DEFAULT_THEMES, THEMES } from "../../theme";
 import { createSyntaxStyle } from "../../lib/syntax-style";
 
 const CONFIG_DIR = join(homedir(), ".easycode");
@@ -22,9 +22,9 @@ function getInitialTheme(): Theme {
       readFileSync(THEME_PREFERENCES_PATH, "utf8"),
     ) as Partial<ThemePreferences>;
     const savedTheme = THEMES.find((theme) => theme.name === preferences.themeName);
-    return savedTheme ?? DEFAULT_THEME;
+    return savedTheme ?? DEFAULT_THEMES.dark;
   } catch {
-    return DEFAULT_THEME;
+    return DEFAULT_THEMES.dark;
   }
 };
 

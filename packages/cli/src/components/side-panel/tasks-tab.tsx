@@ -4,6 +4,7 @@ import { useTheme } from "../../providers/theme";
 import { cleanOutput } from "../../lib/visible-text";
 import { ProgressBar } from "../progress-bar";
 import { StatusIcon, type IconStatus } from "../status-icon";
+import { Text } from "../text";
 
 type ListProps = {
   tasks: Task[];
@@ -22,13 +23,14 @@ export function TaskList({ tasks, live, color }: ListProps) {
   return tasks.map((task, index) => (
     <box key={index} flexDirection="row" gap={1} width="100%">
       <StatusIcon status={icons[task.status]} color={color} />
-      <text
+      <Text
         flexShrink={1}
         wrapMode="word"
-        attributes={task.status === "active" && live ? TextAttributes.BOLD : task.status === "done" ? TextAttributes.DIM : 0}
+        quiet={task.status === "done"}
+        attributes={task.status === "active" && live ? TextAttributes.BOLD : 0}
       >
         {cleanOutput(task.title)}
-      </text>
+      </Text>
     </box>
   ));
 };
@@ -42,9 +44,9 @@ export function TasksTab({ tasks, live, color, width }: Props) {
   const { colors } = useTheme();
   if (tasks.length === 0) {
     return (
-      <text attributes={TextAttributes.DIM} wrapMode="word">
+      <Text quiet wrapMode="word">
         No tasks yet. easyCode makes a list here when a job takes several steps.
-      </text>
+      </Text>
     );
   }
 
@@ -53,9 +55,9 @@ export function TasksTab({ tasks, live, color, width }: Props) {
     <box width="100%" gap={1}>
       <box flexDirection="row" gap={1}>
         <ProgressBar value={done} total={tasks.length} width={Math.max(5, width - 14)} color={color} />
-        <text fg={done === tasks.length ? colors.success : undefined} wrapMode="none">
+        <Text fg={done === tasks.length ? colors.success : undefined} wrapMode="none">
           {done} of {tasks.length} done
-        </text>
+        </Text>
       </box>
       <box width="100%">
         <TaskList tasks={tasks} live={live} color={color} />

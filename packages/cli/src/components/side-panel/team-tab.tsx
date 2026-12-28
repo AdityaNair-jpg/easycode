@@ -15,6 +15,7 @@ import { AgentActivity } from "../team/agent-activity";
 import { AgentTime } from "../team/agent-time";
 import { ChangedFiles } from "./changes-tab";
 import { TaskList } from "./tasks-tab";
+import { Text } from "../text";
 
 type Props = {
   agents: AgentRun[];
@@ -38,9 +39,9 @@ function AgentRow({ agent }: { agent: AgentRun }) {
           <box flexDirection="row" gap={1} width="100%">
             <StatusIcon status={agent.status} color={colors.info} />
             <box flexGrow={1} flexShrink={1} height={1} overflow="hidden">
-              <text selectable={false} wrapMode="none" truncate attributes={TextAttributes.BOLD}>
+              <Text selectable={false} wrapMode="none" truncate attributes={TextAttributes.BOLD}>
                 {cleanOutput(agent.name)}
-              </text>
+              </Text>
             </box>
             {agent.changes.length > 0 ? <LineCounter {...countLines(agent.changes)} /> : null}
             <AgentTime agent={agent} />
@@ -59,7 +60,7 @@ function AgentRow({ agent }: { agent: AgentRun }) {
 
 function Heading({ children }: { children: string }) {
   const { colors } = useTheme();
-  return <text fg={colors.info}>{children}</text>;
+  return <Text fg={colors.info}>{children}</Text>;
 };
 
 function AgentDetails({ agent, width, onStop }: { agent: AgentRun; width: number; onStop: (agentId: string) => void }) {
@@ -75,19 +76,19 @@ function AgentDetails({ agent, width, onStop }: { agent: AgentRun; width: number
       <box width="100%">
         <box flexDirection="row" gap={1} width="100%">
           <StatusIcon status={agent.status} color={colors.info} />
-          <text attributes={TextAttributes.BOLD} flexShrink={1}>{cleanOutput(agent.name)}</text>
+          <Text attributes={TextAttributes.BOLD} flexShrink={1}>{cleanOutput(agent.name)}</Text>
           <AgentTime agent={agent} />
         </box>
-        <text attributes={TextAttributes.DIM} wrapMode="word">
+        <Text quiet wrapMode="word">
           {agent.kind === "build" ? "can edit files" : "only reads"} · {formatTokens(agent.tokens)} tokens
-        </text>
+        </Text>
         {isGoing(agent) ? <AgentActivity agent={agent} /> : null}
       </box>
       {agent.report !== "" ? (
         <box width="100%">
           <Heading>{agent.status === "failed" ? "What went wrong" : "Report"}</Heading>
           {agent.status === "failed" ? (
-            <text fg={colors.error} wrapMode="word">{cleanOutput(agent.report)}</text>
+            <Text fg={colors.error} wrapMode="word">{cleanOutput(agent.report)}</Text>
           ) : (
             <markdown content={agent.report} syntaxStyle={syntaxStyle} />
           )}
@@ -95,7 +96,7 @@ function AgentDetails({ agent, width, onStop }: { agent: AgentRun; width: number
       ) : null}
       <box width="100%">
         <Heading>Assignment</Heading>
-        <text attributes={TextAttributes.DIM} wrapMode="word">{cleanOutput(agent.assignment)}</text>
+        <Text quiet wrapMode="word">{cleanOutput(agent.assignment)}</Text>
       </box>
       {agent.tasks.length > 0 ? (
         <box width="100%">
@@ -116,9 +117,9 @@ function AgentDetails({ agent, width, onStop }: { agent: AgentRun; width: number
             <box key={step.id} flexDirection="row" gap={1} width="100%">
               <StatusIcon status={step.status} color={colors.info} />
               <box flexGrow={1} flexShrink={1} height={1} overflow="hidden">
-                <text wrapMode="none" truncate attributes={TextAttributes.DIM}>
+                <Text wrapMode="none" truncate quiet>
                   {cleanOutput(`${formatToolName(step.tool)} ${step.detail}`)}
-                </text>
+                </Text>
               </box>
             </box>
           ))}
@@ -134,9 +135,9 @@ export function TeamTab({ agents, width, onStop }: Props) {
 
   if (agents.length === 0) {
     return (
-      <text attributes={TextAttributes.DIM} wrapMode="word">
+      <Text quiet wrapMode="word">
         No agents yet. Start a message with /team to split a job between agents that work side by side.
-      </text>
+      </Text>
     );
   }
 
@@ -154,11 +155,11 @@ export function TeamTab({ agents, width, onStop }: Props) {
             width={Math.max(5, width - 18)}
             color={colors.info}
           />
-          <text wrapMode="none">{countEnded(agents)} of {agents.length} finished</text>
+          <Text wrapMode="none">{countEnded(agents)} of {agents.length} finished</Text>
         </box>
-        <text attributes={TextAttributes.DIM}>
+        <Text quiet>
           {plural(agents.length, "agent")} · {formatTokens(tokens)} tokens
-        </text>
+        </Text>
       </box>
       {agents.map((agent) => <AgentRow key={agent.id} agent={agent} />)}
     </box>

@@ -1,8 +1,8 @@
-import { TextAttributes } from "@opentui/core";
 import type { AgentRun } from "@easycode/shared";
 import { useNow } from "../../hooks/use-now";
 import { formatToolName, plural } from "../../lib/format";
 import { cleanOutput } from "../../lib/visible-text";
+import { Text } from "../text";
 
 type Props = {
   agent: AgentRun;
@@ -27,9 +27,9 @@ export function AgentActivity({ agent }: Props) {
 
   return (
     <box flexGrow={1} flexShrink={1} height={1} overflow="hidden">
-      <text selectable={false} wrapMode="none" truncate attributes={TextAttributes.DIM}>
+      <Text selectable={false} wrapMode="none" truncate quiet>
         {cleanOutput(describe(agent, now)).replaceAll("\n", " ")}
-      </text>
+      </Text>
     </box>
   );
 };

@@ -1,7 +1,7 @@
-import { TextAttributes } from "@opentui/core";
 import type { AgentRun } from "@easycode/shared";
 import { useNow } from "../../hooks/use-now";
 import { formatDuration } from "../../lib/format";
+import { Text } from "../text";
 
 type Props = {
   agent: AgentRun;
@@ -14,8 +14,8 @@ export function AgentTime({ agent }: Props) {
   if (elapsed === undefined) return null;
 
   return (
-    <text selectable={false} wrapMode="none" flexShrink={0} attributes={TextAttributes.DIM}>
+    <Text selectable={false} wrapMode="none" flexShrink={0} quiet>
       {formatDuration(elapsed)}
-    </text>
+    </Text>
   );
 };

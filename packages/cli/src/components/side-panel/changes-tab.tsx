@@ -8,6 +8,7 @@ import { cleanOutput } from "../../lib/visible-text";
 import { Clickable } from "../clickable";
 import { FileDiff } from "../file-diff";
 import { LineCounter } from "../line-counter";
+import { Text } from "../text";
 
 // Folders give way before the file name does
 function shortenPath(path: string, width: number): string {
@@ -31,13 +32,13 @@ function FileRow({ file, width, scope }: RowProps) {
       <Clickable fill onClick={toggle}>
         {(hovered) => (
           <>
-            <text selectable={false} flexShrink={0} fg={hovered ? colors.selection : colors.dimSeparator}>
+            <Text selectable={false} flexShrink={0} fg={hovered ? colors.selection : colors.dimSeparator}>
               {expanded ? "▾" : "▸"}
-            </text>
+            </Text>
             <box flexGrow={1} flexShrink={1} height={1} overflow="hidden">
-              <text selectable={false} wrapMode="none" attributes={hovered ? TextAttributes.UNDERLINE : 0}>
+              <Text selectable={false} wrapMode="none" attributes={hovered ? TextAttributes.UNDERLINE : 0}>
                 {shortenPath(cleanOutput(file.path), width - counterWidth - 4)}
-              </text>
+              </Text>
             </box>
             <LineCounter added={file.added} removed={file.removed} bar />
           </>
@@ -72,16 +73,16 @@ type Props = {
 export function ChangesTab({ changes, width }: Props) {
   if (changes.length === 0) {
     return (
-      <text attributes={TextAttributes.DIM} wrapMode="word">
+      <Text quiet wrapMode="word">
         No files changed in this conversation yet. Changes made by shell commands aren't counted.
-      </text>
+      </Text>
     );
   }
 
   return (
     <box width="100%" gap={1}>
       <box flexDirection="row" gap={1}>
-        <text>{plural(groupByFile(changes).length, "file")}</text>
+        <Text>{plural(groupByFile(changes).length, "file")}</Text>
         <LineCounter {...countLines(changes)} />
       </box>
       <box width="100%">

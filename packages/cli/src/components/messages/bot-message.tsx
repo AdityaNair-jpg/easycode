@@ -1,8 +1,12 @@
-import { EmptyBorder } from "../border";
 import { useTheme } from "../../providers/theme";
-import type { ClientMessagePart, ClientToolCallPart } from "../../hooks/use-chat";
+import type { ClientMessagePart } from "../../hooks/use-chat";
 import type { Mode } from "@easycode/database/enums";
 import { getModeColor, getModeLabel } from "../../lib/mode";
+import { getAgents, getTasks } from "../../lib/parts";
+import { TaskLine } from "./task-line";
+import { TeamCard } from "./team-card";
+import { ThinkingBlock } from "./thinking-block";
+import { ToolRow } from "./tool-row";
 import { TextAttributes } from "@opentui/core";
 
 type Props = {
@@ -12,18 +16,6 @@ type Props = {
   duration?: string;
   streaming?: boolean;
   interrupted?: boolean;
-};
-
-function formatToolName(name: string): string {
-  return name
-    .replace(/([a-z0-9])([A-Z])/g, "$1 $2")
-    .replace(/^./, (c) => c.toUpperCase());
-};
-
-function formatToolArgs(tc: ClientToolCallPart): string {
-  // The reason is shown when asking for approval; here it would only repeat
-  if (tc.name === "runCommand") return String(tc.args.command);
-  return Object.values(tc.args).map(String).join(" ");
 };
 
 type PartGroup = {
@@ -62,6 +54,7 @@ export function BotMessage({
   const { colors, syntaxStyle } = useTheme();
   // Only the part still being written is incomplete markdown
   const lastPart = parts[parts.length - 1];
+  const lastTaskList = parts.findLast((part) => part.type === "tool-call" && part.name === "updateTasks");
 
   return (
     <box width="100%" alignItems="center">
@@ -70,43 +63,24 @@ export function BotMessage({
           {group.parts.map((part, j) => {
             if (part.type === "reasoning") {
               return (
-                <box
+                <ThinkingBlock
                   key={`reasoning-${j}`}
-                  border={["left"]}
-                  borderColor={colors.thinkingBorder}
-                  customBorderChars={{
-                    ...EmptyBorder,
-                    vertical: "│",
-                  }}
-                  width="100%"
-                  paddingX={2}
-                >
-                  <text attributes={TextAttributes.DIM}>
-                    <em fg={colors.thinking}>Thinking:</em> {part.text}
-                  </text>
-                </box>
+                  text={part.text}
+                  live={streaming && part === lastPart}
+                />
               );
             }
 
             if (part.type === "tool-call") {
-              return (
-                <box
-                  key={part.id}
-                  border={["left"]}
-                  borderColor={colors.thinkingBorder}
-                  customBorderChars={{
-                    ...EmptyBorder,
-                    vertical: "│",
-                  }}
-                  width="100%"
-                  paddingX={2}
-                >
-                  <text attributes={TextAttributes.DIM}>
-                    <em fg={colors.info}>{formatToolName(part.name)}:</em> {formatToolArgs(part)}
-                    {part.status === "calling" ? " …" : ""}
-                  </text>
-                </box>
-              );
+              const agents = getAgents(part);
+              if (agents.length > 0) return <TeamCard key={part.id} agents={agents} />;
+              if (part.name === "updateTasks") {
+                // Only the latest list counts
+                return part === lastTaskList
+                  ? <TaskLine key={part.id} tasks={getTasks([part])} color={getModeColor(mode, colors)} />
+                  : null;
+              }
+              return <ToolRow key={part.id} part={part} live={streaming} />;
             }
 
             if (part.type === "text") {
